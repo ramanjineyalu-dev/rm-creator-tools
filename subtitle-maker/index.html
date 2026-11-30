@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RM Subtitle Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600&family=Manrope:wght@400;500;700&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet captioning desk, exact and patient
+   IDEA: a cue sheet: each line of script with its in and out time
+   PICTURE: the dark preview screen showing the live subtitle over your voice, with the big tap button
+   COLOUR and TYPE: warm paper / night plum, coral accent (RM tools family); Unbounded + Manrope + Noto Sans Telugu
+   LAYOUT: preview and transport on top, then script, then the cue list; two columns when wide */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#130f17);--ink:light-dark(#1a1220,#f2eee8);--mute:light-dark(#5f5765,#aaa2b0);--line:light-dark(#dcd5ca,#30283a);--panel:light-dark(#fffdf9,#1c1622);--acc:#ff6a4d;--on:#1a1220;--danger:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,"Noto Sans Telugu",system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px max(4vw,14px);max-width:1280px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px;font:600 17px/1.1 Unbounded,sans-serif;margin-right:auto}
+.pri{min-height:46px;padding:0 20px;border-radius:99px;border:0;background:var(--acc);color:var(--on);font-weight:700;white-space:nowrap}
+.btn{min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);font-weight:700;white-space:nowrap}
+.btn.sm{min-height:40px;font-size:14px;padding:0 12px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;max-width:1280px;margin:auto;padding:0 max(4vw,14px) 48px;align-items:start}
+.left{position:sticky;top:12px;display:grid;gap:12px}
+.screen{aspect-ratio:16/9;background:#0c0910;border-radius:18px;display:flex;align-items:flex-end;justify-content:center;padding:6% 6% 7%;position:relative;overflow:hidden}
+.screen .cap{background:rgba(0,0,0,.65);color:#fff;font:600 clamp(17px,3.2vw,30px)/1.5 "Noto Sans Telugu",sans-serif;padding:4px 14px;border-radius:8px;text-align:center;white-space:pre-line}
+.screen .cap:empty{display:none}
+.screen .ix{position:absolute;left:14px;top:10px;color:#8d8496;font-size:13px;font-weight:700}
+.trans{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.play{width:52px;height:52px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}.play svg{width:22px;height:22px}
+#time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{flex:1;height:44px;accent-color:var(--acc)}
+.tap{width:100%;min-height:64px;border-radius:18px;border:0;background:var(--acc);color:var(--on);font:600 18px/1.2 Unbounded,sans-serif}
+.tap small{display:block;font:500 13px Manrope,sans-serif;margin-top:4px}
+.right{display:grid;gap:18px}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:12px}
+h2{font:500 17px/1.2 Unbounded,sans-serif;margin:0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lab{font-weight:700;font-size:15px}
+textarea{width:100%;min-height:150px;resize:vertical;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:10px 12px;font:16px/1.6 "Noto Sans Telugu",Manrope,sans-serif}
+input[type=number]{width:84px;min-height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.note{color:var(--mute);font-size:14px;margin:0}
+#cues{display:grid;gap:8px}
+.cue{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel)}
+.cue.on{border-color:var(--acc)}
+.cue .n{font-weight:700;color:var(--mute);font-size:14px;padding-top:2px}
+.cue .tm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.cue .tm input{width:78px;min-height:36px;font-size:15px;font-variant-numeric:tabular-nums}
+.cue .tx{grid-column:2;font-family:"Noto Sans Telugu",sans-serif;font-size:16px;line-height:1.5;cursor:pointer}
+.empty{border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--mute)}
+.ov{position:fixed;inset:0;background:rgba(10,6,14,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.ov.on{display:flex}
+.dlg{background:var(--panel);border-radius:22px;padding:22px;max-width:440px;width:100%;border-top:6px solid var(--acc)}
+.dlg h3{font:500 18px/1.25 Unbounded,sans-serif;margin:0 0 8px}.dlg p{margin:0 0 16px;color:var(--mute)}
+.da{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.da .p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;display:none;z-index:30;max-width:calc(100% - 32px)}.toast.on{display:block}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.left{top:0;z-index:5;background:var(--bg);padding:6px max(4vw,14px) 10px;margin:0 calc(-1*max(4vw,14px));border-bottom:1.5px solid var(--line)}.screen{aspect-ratio:auto;min-height:120px}}
+</style>
+<meta name="theme-color" content="#130f17">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RM Tools">
+</head>
+<body>
+<nav class="rm-home" aria-label="RM Creator Tools"><a href="../">&larr; RM Creator Tools</a></nav>
+<style>.rm-home{font:600 13px/1 system-ui,sans-serif;padding:0 14px;height:34px;display:flex;align-items:center;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}.rm-home a{color:inherit;text-decoration:none;opacity:.85;padding:8px 0}.rm-home a:hover{opacity:1;text-decoration:underline}</style>
+
+<header class="bar">
+ <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="24" height="18" rx="4" fill="var(--ink)"/><rect x="6" y="15" width="10" height="3" rx="1.5" fill="var(--acc)"/><rect x="18" y="15" width="4" height="3" rx="1.5" fill="var(--acc)"/></svg>RM Subtitle Maker</div>
+ <button class="pri" id="dl">Download .srt</button>
+</header>
+<main class="wrap">
+ <section class="left" aria-label="Preview">
+  <div class="screen"><span class="ix" id="ix"></span><div class="cap" id="cap"></div></div>
+  <div class="trans">
+   <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="picon"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
+   <span id="time">0:00.0</span>
+   <input type="range" id="scrub" min="0" max="1" step="0.05" value="0" aria-label="Seek">
+  </div>
+  <button class="tap" id="tap" hidden>Tap when line 1 starts<small>Tap-sync is on · tap again to stop</small></button>
+ </section>
+ <section class="right">
+  <div class="card">
+   <h2>1 · Voice</h2>
+   <div class="row"><button class="btn" id="pickA">Add voice recording</button><span class="note" id="aname">No voice yet. You can still time by length.</span></div>
+  </div>
+  <div class="card">
+   <h2>2 · Script</h2>
+   <textarea id="script" placeholder="మీ script ఇక్కడ paste చేయండి. ప్రతి లైన్ ఒక subtitle అవుతుంది."></textarea>
+   <div class="row"><span class="lab">Letters per row</span><input type="number" id="maxc" min="15" max="80" step="1"><span class="note">Longer lines wrap onto 2 rows.</span></div>
+   <button class="btn" id="build">Make subtitle lines</button>
+  </div>
+  <div class="card">
+   <h2>3 · Timing</h2>
+   <div class="row"><button class="btn" id="auto">Auto time</button><button class="btn" id="tsync">Tap-sync with voice</button></div>
+   <div class="row"><span class="lab">Total length (sec)</span><input type="number" id="total" min="1" step="0.5"><span class="note">Auto time uses the voice length if a voice is added.</span></div>
+   <div class="row"><span class="lab">Shift all</span><button class="btn sm" data-sh="-0.5">−0.5s</button><button class="btn sm" data-sh="-0.1">−0.1s</button><button class="btn sm" data-sh="0.1">+0.1s</button><button class="btn sm" data-sh="0.5">+0.5s</button></div>
+  </div>
+  <div class="card">
+   <h2>4 · Lines</h2>
+   <div id="cues"></div>
+   <div class="row"><button class="btn" id="copySrt">Copy SRT</button><button class="btn" id="copyTxt">Copy plain script</button></div>
+   <p class="note">On YouTube: Subtitles → Add language → Telugu → Upload file → With timing, and pick the .srt. Or choose Auto-sync and paste the plain script.</p>
+  </div>
+ </section>
+</main>
+<input type="file" id="fA" accept="audio/*" hidden>
+<audio id="au" preload="auto"></audio>
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><h3 id="dt"></h3><p id="dp"></p><div class="da" id="da"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const au=$('#au');let S={script:'',maxc:36,total:60,cues:[]};try{Object.assign(S,JSON.parse(localStorage.getItem('rmsubs')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('rmsubs',JSON.stringify(S))}catch(e){}};
+let hasAudio=false,playing=false,fakeT=0,fake0=0,tapping=false,tapI=0,cur=-1;
+const ov=$('#ov');function dlg(t,p,acts){$('#dt').textContent=t;$('#dp').textContent=p;const da=$('#da');da.innerHTML='';(acts||[{t:'Got it',p:1}]).forEach(a=>{const b=document.createElement('button');b.className='btn'+(a.p?' p':'');b.textContent=a.t;b.onclick=()=>{ov.classList.remove('on');a.fn&&a.fn()};da.appendChild(b)});ov.classList.add('on');(da.querySelector('.p')||da.firstChild).focus()}
+ov.onclick=e=>{if(e.target===ov)ov.classList.remove('on')};
+let tt;function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)}
+const f1=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0')};
+const srtT=s=>{s=Math.max(0,s);const ms=Math.round(s*1000),h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,se=Math.floor(ms/1000)%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(se).padStart(2,'0')+','+String(ms%1000).padStart(3,'0')};
+const dur=()=>hasAudio&&isFinite(au.duration)?au.duration:+S.total||60;
+const now=()=>hasAudio?au.currentTime:playing?performance.now()/1000-fake0:fakeT;
+
+function wrapRows(t){const max=+S.maxc||36;if(t.length<=max)return t;const ws=t.split(/\s+/);let a='',b='';const half=t.length/2;for(const w of ws){if(!b&&(a.length+w.length+1)<=Math.max(half,1)+w.length/2)a=a?a+' '+w:w;else b=b?b+' '+w:w}return b?a+'\n'+b:a}
+function split(text){return text.split(/\n+|(?<=[.!?।])\s+/).map(x=>x.trim()).filter(Boolean)}
+function render(){const box=$('#cues');if(!S.cues.length){box.innerHTML='<div class="empty">Paste your script above and tap “Make subtitle lines”.</div>';return}
+ box.innerHTML=S.cues.map((c,i)=>'<div class="cue" data-i="'+i+'"><span class="n">'+(i+1)+'</span><div class="tm"><input type="number" step="0.1" min="0" value="'+c.s.toFixed(1)+'" data-k="s" aria-label="Line '+(i+1)+' start, seconds"> → <input type="number" step="0.1" min="0" value="'+c.e.toFixed(1)+'" data-k="e" aria-label="Line '+(i+1)+' end, seconds"> sec</div><div class="tx" data-seek>'+esc(c.t).replace(/\n/g,'<br>')+'</div></div>').join('');mark()}
+function mark(){$$('.cue').forEach((c,i)=>c.classList.toggle('on',i===cur))}
+function sync(){$('#script').value=S.script;$('#maxc').value=S.maxc;$('#total').value=S.total;render();tick()}
+function autoTime(){if(!S.cues.length){dlg('No lines yet','Paste your script and tap “Make subtitle lines” first.');return}const D=dur(),gap=.08,w=S.cues.map(c=>Math.max(6,c.t.replace(/\s/g,'').length)),sum=w.reduce((a,b)=>a+b,0);let a=0;S.cues.forEach((c,i)=>{const d=D*w[i]/sum;c.s=a;c.e=Math.max(a+.3,a+d-gap);a+=d});save();render();toast('Timed to '+f1(D))}
+$('#build').onclick=()=>{S.script=$('#script').value;const ls=split(S.script);if(!ls.length){dlg('The script is empty','Paste or type your script first. Each line becomes one subtitle.');return}
+ const go=()=>{S.cues=ls.map(t=>({t:wrapRows(t),s:0,e:0}));autoTime()};
+ if(S.cues.length&&S.cues.some(c=>c.e>0))dlg('Replace the current lines?','You have '+S.cues.length+' timed lines. Making new lines from the script resets their timing.',[{t:'Keep current'},{t:'Replace',p:1,fn:go}]);else go()};
+$('#script').addEventListener('input',e=>{S.script=e.target.value;save()});
+$('#maxc').addEventListener('change',e=>{S.maxc=Math.max(15,Math.min(80,+e.target.value||36));e.target.value=S.maxc;S.cues.forEach(c=>c.t=wrapRows(c.t.replace(/\n/g,' ')));save();render()});
+$('#total').addEventListener('change',e=>{S.total=Math.max(1,+e.target.value||60);e.target.value=S.total;save();tick()});
+$('#auto').onclick=autoTime;
+$$('[data-sh]').forEach(b=>b.onclick=()=>{const d=+b.dataset.sh;S.cues.forEach(c=>{c.s=Math.max(0,c.s+d);c.e=Math.max(c.s+.2,c.e+d)});save();render();toast('Shifted '+(d>0?'+':'')+d+'s')});
+$('#cues').addEventListener('change',e=>{const k=e.target.dataset.k,c=e.target.closest('.cue');if(!k||!c)return;const q=S.cues[+c.dataset.i];let v=parseFloat(e.target.value);if(!isFinite(v)){e.target.value=q[k].toFixed(1);return}q[k]=Math.max(0,v);if(q.e<=q.s){dlg('End is before start','Line '+(+c.dataset.i+1)+' ends at '+q.e.toFixed(1)+'s but starts at '+q.s.toFixed(1)+'s. The end was moved to just after the start.');q.e=q.s+.5}save();render()});
+$('#cues').addEventListener('click',e=>{if(!e.target.closest('[data-seek]'))return;const i=+e.target.closest('.cue').dataset.i;seek(S.cues[i].s+.01)});
+
+$('#pickA').onclick=()=>{$('#fA').value='';$('#fA').click()};
+$('#fA').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('audio')){dlg('That isn’t an audio file','“'+f.name+'” can’t be played here. Use MP3, M4A, WAV or OGG from your Voice Recorder.');return}
+ au.src=URL.createObjectURL(f);hasAudio=true;$('#aname').textContent=f.name;au.onloadedmetadata=()=>{$('#aname').textContent=f.name+' · '+f1(au.duration);tick()}};
+function seek(x){x=Math.max(0,Math.min(dur(),x));if(hasAudio)au.currentTime=x;else{fakeT=x;fake0=performance.now()/1000-x}tick()}
+function play(){if(hasAudio)au.play().catch(()=>dlg('Playback was blocked','Your browser didn’t allow the audio to start. Tap play again.'));else fake0=performance.now()/1000-fakeT;playing=true;ui()}
+function pause(){if(hasAudio)au.pause();else fakeT=now();playing=false;ui()}
+au.onended=()=>{playing=false;stopTap();ui()};
+function ui(){$('#picon').innerHTML=playing?'<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>':'<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';$('#play').setAttribute('aria-label',playing?'Pause':'Play')}
+$('#play').onclick=()=>playing?pause():play();
+let scrubbing=false;$('#scrub').addEventListener('input',e=>{scrubbing=true;seek(+e.target.value)});$('#scrub').addEventListener('change',()=>scrubbing=false);
+function tick(){let t=now();if(!hasAudio&&playing&&t>=dur()){t=dur();playing=false;fakeT=t;ui()}
+ $('#time').textContent=f1(t)+' / '+f1(dur());if(!scrubbing){$('#scrub').max=dur();$('#scrub').value=t}
+ const i=S.cues.findIndex(c=>t>=c.s&&t<c.e);$('#cap').textContent=i>=0?S.cues[i].t:'';$('#ix').textContent=i>=0?'Line '+(i+1)+' of '+S.cues.length:'';if(i!==cur&&i>=0){cur=i;mark()}}
+(function loop(){if(playing)tick();requestAnimationFrame(loop)})();
+
+/* tap sync */
+$('#tsync').onclick=()=>{if(!S.cues.length){dlg('No lines yet','Make the subtitle lines from your script first.');return}if(!hasAudio){dlg('Add your voice first','Tap-sync plays your recording; you tap at the moment each line begins. Add the voice recording, then try again.');return}
+ dlg('How tap-sync works','Your voice plays from the start. Tap the big button the moment each line begins. After the last line, the timing is saved.',[{t:'Cancel'},{t:'Start',p:1,fn:()=>{tapping=true;tapI=0;$('#tap').hidden=false;$('#tap').firstChild.textContent='Tap when line 1 starts';seek(0);play()}}])};
+function stopTap(){if(!tapping)return;tapping=false;$('#tap').hidden=true;if(tapI>0){const last=S.cues[tapI-1];last.e=Math.min(dur(),Math.max(last.s+.5,tapI===S.cues.length?dur():last.s+2.5));save();render();toast(tapI+' of '+S.cues.length+' lines timed')}}
+$('#tap').onclick=()=>{if(!tapping)return;const t=au.currentTime;if(tapI>0)S.cues[tapI-1].e=Math.max(S.cues[tapI-1].s+.2,t-.05);if(tapI<S.cues.length){S.cues[tapI].s=t;tapI++;cur=tapI-1;mark();$('#tap').firstChild.textContent=tapI<S.cues.length?'Tap when line '+(tapI+1)+' starts':'Last line, tap to finish'}else{pause();stopTap()}};
+
+/* export */
+const srt=()=>S.cues.map((c,i)=>(i+1)+'\n'+srtT(c.s)+' --> '+srtT(c.e)+'\n'+c.t).join('\n\n')+'\n';
+const ready=()=>{if(!S.cues.length){dlg('No subtitles yet','Paste your script and tap “Make subtitle lines” first.');return false}return true};
+async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){dlg('Copy was blocked','Your browser didn’t allow copying. Use “Download .srt” instead.')}}
+$('#copySrt').onclick=()=>ready()&&copy(srt(),'SRT copied');
+$('#copyTxt').onclick=()=>ready()&&copy(S.cues.map(c=>c.t.replace(/\n/g,' ')).join('\n'),'Plain script copied');
+const dlP=(async()=>{try{if(!(window.claude&&window.claude.use))return null;return await window.claude.use('downloads')}catch(e){return null}})();
+$('#dl').onclick=async()=>{if(!ready())return;const d=await dlP;
+ if(d){try{await d.save({filename:'RM-subtitles-te.srt.txt',data:srt()});toast('Saved. Rename it to end in .srt before uploading')}catch(e){if(e&&e.code==='declined')return;dlg('The file wasn’t saved','Something blocked the save ('+(e&&e.code||'unknown')+'). Use “Copy SRT” instead.')}return}
+ const u=URL.createObjectURL(new Blob([srt()],{type:'application/x-subrip'})),a=document.createElement('a');a.href=u;a.download='RM-subtitles-te.srt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Download started')};
+sync();
+}
+</script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+</body>
+</html>

@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice Takes</title>
+<meta name="theme-color" content="#121212">
+<meta name="description" content="Record your script line by line in your own voice, get coaching, add feelings and export a narration WAV with captions.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Voice Takes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Telugu:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, focused, a quiet recording booth
+   IDEA: a dubbing cue sheet with a red tally light
+   PICTURE: the big cue card for the current line, with a live mic meter
+   COLOUR and TYPE: graphite and paper, one red tally accent; Anek Telugu
+   LAYOUT: cue card left, cue list right; on a phone the card sits on top */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f1ec,#121212);--panel:light-dark(#fff,#1c1c1c);--panel2:light-dark(#e9e6df,#272727);
+--ink:light-dark(#1a1a1a,#efece6);--mute:light-dark(#67645e,#a09b92);--line:light-dark(#dad6cd,#333);
+--red:#e3302b;--redink:light-dark(#b3211d,#ff8a85);--redbg:light-dark(#fde8e7,#3a1716);
+--ok:light-dark(#1c7148,#62cf93);--okbg:light-dark(#e2f2e8,#15301f);
+--warn:light-dark(#8f5500,#f2b65c);--warnbg:light-dark(#fbefd9,#33270f)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Anek Telugu","Noto Sans Telugu","Nirmala UI",Gautami,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,li:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.dang{background:var(--redbg);color:var(--redink);border-color:transparent}
+a.btn{min-height:44px;padding:0 16px;border-radius:12px;display:inline-flex;align-items:center;text-decoration:none;font-weight:500;background:var(--ink);color:var(--bg)}
+a.btn.sec{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;white-space:nowrap}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px var(--redbg)}
+#title{flex:1 1 180px;min-height:44px;border:1px solid transparent;background:transparent;border-radius:10px;padding:0 10px;font-size:16px}
+#title:hover,#title:focus{border-color:var(--line);background:var(--panel)}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.progress{flex-basis:100%;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mute)}
+.bar{flex:1;height:6px;background:var(--panel2);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+main{padding:18px max(4vw,14px) 40px;max-width:1240px;margin:0 auto}
+.work{display:grid;gap:18px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+.cue{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,28px);position:sticky;top:120px}
+.cue.live{border-color:var(--red)}
+.cuehead{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mute);font-size:14px}
+.tally{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--mute);white-space:nowrap}
+.tally b{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.live .tally{color:var(--redink)}.live .tally b{background:var(--red);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.prev,.next{color:var(--mute);font-size:15px;min-height:1.6em;margin:14px 0}
+.now{font-size:28px;line-height:1.55;font-weight:500;min-height:4.6em;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-wrap:pretty;position:relative}
+.count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:84px;font-weight:700;color:var(--red);background:color-mix(in srgb,var(--panel) 88%,transparent)}
+.meter{height:10px;border-radius:10px;background:var(--panel2);overflow:hidden;margin:16px 0 4px}.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width 60ms linear}
+.mrow{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.ctrls{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.recb{width:76px;height:76px;border-radius:50%;background:var(--red);border:0;color:#fff;font-size:15px;padding:0}
+.recb:hover{filter:brightness(1.08)}.live .recb{border-radius:22px}
+.take{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:14px;font-size:14px;color:var(--mute);min-height:30px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.c-ok{background:var(--okbg);color:var(--ok)}.c-warn{background:var(--warnbg);color:var(--warn)}.c-red{background:var(--redbg);color:var(--redink)}
+.keys{margin-top:14px;font-size:13px;color:var(--mute);text-align:center}
+kbd{font:600 12px system-ui;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;background:var(--panel2)}
+.listwrap{background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.listhead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:600;gap:8px}
+.listhead select{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14px;padding:0 8px}
+#list{list-style:none;margin:0;padding:6px;max-height:70vh;overflow:auto}
+#list li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px;border-radius:12px;cursor:pointer;font-size:15px}
+#list li:hover{background:var(--panel2)}
+#list li.on{background:var(--redbg)}
+#list .n{color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}
+#list li.done .n{color:var(--ok);font-weight:700}
+.empty{max-width:720px;margin:4vh auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,36px)}
+.empty h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+textarea{width:100%;min-height:260px;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg);font-size:17px;line-height:1.6;resize:vertical}
+.small{font-size:13px;color:var(--mute)}
+#dlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.dbox{background:var(--panel);border-radius:20px;padding:22px;width:min(520px,100%);max-height:90vh;overflow:auto;border:1px solid var(--line)}
+.dbox.wide{width:min(760px,100%)}
+.dbox h2{margin:0 0 10px;font-size:22px;line-height:1.2}
+.dbody p{margin:0 0 10px}.dbody ul{margin:0 0 10px;padding-left:20px}
+.dacts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.form{display:grid;gap:14px}
+.form label{display:grid;gap:4px;font-weight:500}
+.form .tog{display:flex;align-items:center;gap:10px;font-weight:400}
+.form .tog input{width:22px;height:22px;accent-color:var(--red)}
+.form select,.form input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+.form input[type=range]{accent-color:var(--red)}
+.icon-ok{color:var(--ok)}.ex audio{width:100%;margin:8px 0 14px}
+#toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;display:grid;gap:8px;width:min(440px,calc(100% - 24px))}
+.toast{background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+.toast button{min-height:36px;background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
+.dirs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.dirs .dir{margin:0}.dir.spk-b{background:var(--redbg);color:var(--redink)}
+.listfoot{display:flex;gap:8px;flex-wrap:wrap;padding:10px;border-top:1px solid var(--line)}.listfoot button{flex:1;min-height:40px;font-size:14px}
+#who{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600;padding:0 8px;max-width:60%}
+.dir{display:inline-flex;margin:0 0 6px;padding:2px 12px;border-radius:999px;background:var(--panel2);font-size:13px;font-weight:600;color:var(--mute)}
+.tips{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.tips li{padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.45;background:var(--okbg);color:var(--ok)}
+.tips li.w1{background:var(--warnbg);color:var(--warn)}.tips li.w2{background:var(--redbg);color:var(--redink)}
+.tacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}.tacts button{min-height:40px;font-size:14px}
+.rep{display:grid;gap:10px;margin-top:8px}.reprow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;font-size:14px;line-height:1.45}.reprow button{min-height:34px;padding:0 10px;font-size:13px}
+@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr)}.cue{position:static}#list{max-height:none}.hbtns{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.hbtns::-webkit-scrollbar{display:none}.hbtns button{flex:none;white-space:nowrap}}
+@media(max-width:600px){.now{font-size:22px}.recb{width:68px;height:68px}.keys{display:none}}
+@media(prefers-reduced-motion:reduce){.live .tally b{animation:none}.bar i,.meter i{transition:none}}
+</style>
+</head>
+<body>
+<nav class="rm-home" aria-label="RM Creator Tools"><a href="../">&larr; RM Creator Tools</a></nav>
+<style>.rm-home{font:600 13px/1 system-ui,sans-serif;padding:0 14px;height:34px;display:flex;align-items:center;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}.rm-home a{color:inherit;text-decoration:none;opacity:.85;padding:8px 0}.rm-home a:hover{opacity:1;text-decoration:underline}</style>
+
+<header>
+  <div class="brand"><span class="dot" aria-hidden="true"></span>Voice Takes</div>
+  <input id="title" aria-label="Project name" maxlength="80">
+  <div class="hbtns">
+    <button id="bInstall" class="pri" hidden>Install app</button>
+    <button id="bScript">Edit script</button>
+    <button id="bVoices">Assign voices</button>
+    <button id="bFeel">Add feelings</button>
+    <button id="bCoach">Voice coach</button>
+    <button id="bSet">Settings</button>
+    <button id="bExp" class="pri">Join and export</button>
+  </div>
+  <div class="progress"><span id="stats"></span><div class="bar"><i id="prog"></i></div></div>
+</header>
+
+<main>
+  <section id="empty" class="empty" hidden>
+    <h1>Paste your script</h1>
+    <p class="small">Each sentence becomes one take. Record line by line, redo only the ones you miss, then join them all into one WAV file. Everything stays in this browser, and no AI is used.</p>
+    <textarea id="firstScript" placeholder="ఆ రాత్రి వర్షం ఆగలేదు..."></textarea>
+    <div class="dacts"><button id="bRecv0">Got a file from the other phone? Add takes</button><button id="bStart" class="pri">Start recording</button></div>
+  </section>
+
+  <div id="work" class="work" hidden>
+    <section class="cue" id="cue" aria-live="polite">
+      <div class="cuehead"><span id="pos"></span><span class="tally"><b></b><span id="tally">Ready</span></span></div>
+      <div class="prev" id="prev"></div>
+      <div class="dirs"><span class="dir" id="who-chip"></span><span class="dir" id="dir" hidden></span></div>
+      <div class="now" id="now"></div>
+      <div class="next" id="next"></div>
+      <div class="meter" aria-hidden="true"><i id="lvl"></i></div>
+      <div class="mrow"><span id="mlabel">Mic off. Press record to start it.</span><span id="mdb"></span></div>
+      <div class="ctrls">
+        <button id="bPrev" aria-label="Previous line">← Prev</button>
+        <button id="bPlay">Play</button>
+        <button id="bRec" class="recb">Record</button>
+        <button id="bNextRec">Stop and next</button>
+        <button id="bNext" aria-label="Next line">Next →</button>
+      </div>
+      <div class="take" id="take"></div>
+      <ul class="tips" id="tips"></ul>
+      <div class="tacts" id="tacts"></div>
+      <input type="file" id="fileLine" accept="audio/*" hidden>
+      <input type="file" id="fileFull" accept="audio/*" hidden>
+      <div class="keys"><kbd>Space</kbd> record or stop · <kbd>Enter</kbd> stop and next · <kbd>P</kbd> play · <kbd>←</kbd> <kbd>→</kbd> move</div>
+    </section>
+
+    <section class="listwrap">
+      <div class="listhead"><select id="who" aria-label="Who is recording"></select>
+        <select id="filter" aria-label="Show lines"><option value="all">All lines</option><option value="todo">Not recorded</option><option value="warn">Needs a check</option></select>
+      </div>
+      <ol id="list"></ol>
+      <div class="listfoot"><button id="bSend">Send my takes</button><button id="bRecv">Add takes from a file</button><input type="file" id="fileTakes" accept=".json,application/json" hidden></div>
+    </section>
+  </div>
+</main>
+
+<div id="dlg" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const fmt=s=>{s=Math.max(0,s||0);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
+const LS='voicetakes_v1';
+const SAMPLE=`ఆ రాత్రి వర్షం ఆగలేదు. గడియారంలో సమయం సరిగ్గా 11:13.
+ఆది ఫోన్ ఒక్కసారిగా మోగింది. స్క్రీన్ మీద ఒకే పేరు... మాయ.
+[sad] కానీ మాయ ఈ లోకంలో లేదు. మూడేళ్ల క్రితమే వెళ్లిపోయింది.
+వణుకుతున్న చేతులతో ఆది కాల్ ఎత్తాడు.
+[whisper] అవతల నుంచి ఒక మెల్లని గొంతు వినిపించింది. "ఆది, నన్ను మర్చిపోయావా?"`;
+
+const state={title:'My story narration',script:'',mode:'sentence',gap:300,pgap:800,trim:true,norm:true,countdown:true,handsfree:false,clean:false,size:28,mic:'',lines:[],cur:0,filter:'all',pace:'story',calib:0,narr:true,evenPace:true,groqKey:'',tagMap:{},segs:[],wpm:0,style:'story',styleSet:false,fitTime:true,speakers:[{id:'a',name:'Ram',voice:'warm'},{id:'b',name:'Wife',voice:'clear'}],spkMap:{},me:'all',quoteLines:true,levelMatch:true};
+const takes=new Map(),decoded=new Map();
+let db=null,stream=null,actx=null,analyser=null,rec=null,recId=null,pendingNext=false,busy=false,recT0=0,tick=0,player=new Audio(),playUrl='';
+
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s)Object.assign(state,s)}catch(e){}
+
+const idbOpen=()=>new Promise(r=>{try{const q=indexedDB.open('voicetakes',1);q.onupgradeneeded=()=>q.result.createObjectStore('takes');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const idbPut=(k,v)=>{try{db&&db.transaction('takes','readwrite').objectStore('takes').put(v,k)}catch(e){}};
+const idbDel=k=>{try{db&&db.transaction('takes','readwrite').objectStore('takes').delete(k)}catch(e){}};
+const idbAll=()=>new Promise(r=>{if(!db)return r([]);const out=[];try{const q=db.transaction('takes').objectStore('takes').openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push([c.key,c.value]);c.continue()}else r(out)};q.onerror=()=>r(out)}catch(e){r(out)}});
+
+function toast(msg,act){const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${esc(msg)}</span>`;if(act){const b=document.createElement('button');b.textContent=act.label;b.onclick=()=>{act.fn();t.remove()};t.append(b)}$('#toasts').append(t);setTimeout(()=>t.remove(),act?7000:3200)}
+
+function dialog({title,body,actions,wide}){return new Promise(res=>{const d=$('#dlg');
+  d.innerHTML=`<div class="dbox${wide?' wide':''}" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">${esc(title)}</h2><div class="dbody">${body}</div><div class="dacts">${actions.map((a,i)=>`<button data-i="${i}" class="${a.primary?'pri':a.danger?'dang':''}">${esc(a.label)}</button>`).join('')}</div></div>`;
+  d.hidden=false;const first=d.querySelector('textarea,select,input')||d.querySelector('.pri')||d.querySelector('button');first&&first.focus();
+  const done=v=>{const f={};d.querySelectorAll('[name]').forEach(el=>f[el.name]=el.type==='checkbox'?el.checked:el.value);d.hidden=true;d.innerHTML='';document.removeEventListener('keydown',kd,true);res(v==null?null:{v,f})};
+  const kd=e=>{if(e.key==='Escape'){e.stopPropagation();done(null)}};document.addEventListener('keydown',kd,true);
+  d.onclick=e=>{if(e.target===d)return done(null);const g=e.target.closest('[data-go]');if(g)return done('go:'+g.dataset.go);const b=e.target.closest('[data-i]');if(b){const a=actions[+b.dataset.i];done(a.value===undefined?true:a.value)}}})}
+const isOpen=()=>!$('#dlg').hidden;
+
+const TS='(\\d{1,2}:\\d{2})\\s*[–—-]\\s*(\\d{1,2}:\\d{2})';
+const SEC_RE=new RegExp('^\\[\\s*'+TS+'\\s*\\]\\s*(.*)$'),SCENE_RE=new RegExp('^\\(\\s*'+TS+'\\s*[:：]?\\s*(.*?)\\)\\s*$');
+const META_RE=/^(ఛానల్|channel|మొత్తం నిడివి|నిడివి|నరేషన్ వేగం|వాయిస్ నోట్|voice ?note|duration|narration ?(speed|pace)|pace|total)\s*[:：]/i;
+function parseScript(text){
+  const segs=[],rows=[],meta={};let seg=null,first=true;const T=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
+  for(const raw of text.replace(/[​‌﻿]/g,'').replace(/\r/g,'').split('\n')){
+    const s=raw.trim();if(!s)continue;let m;
+    if(m=s.match(/(?:నిమిషానికి|per minute)\D{0,6}(\d{2,3})\s*(?:పదాలు|words)/i))meta.wpm=+m[1];
+    if(META_RE.test(s)){first=false;continue}
+    if(first&&/\([^)]*(స్క్రిప్ట్|script)[^)]*\)\s*$/i.test(s)){first=false;meta.title=s.replace(/\s*\([^)]*\)\s*$/,'');continue}
+    first=false;
+    if(m=s.match(SEC_RE)){segs.push({start:T(m[1]),end:T(m[2]),label:m[3].trim()});seg=segs.length-1;continue}
+    if(m=s.match(SCENE_RE)){const quiet=/నిశ్శబ్ద|silence|టైటిల్ కార్డ్|title card/i.test(m[3]);segs.push({start:quiet?T(m[2]):T(m[1]),end:T(m[2]),label:m[3].replace(/\s*[–-]\s*".*$/,'').trim()});seg=segs.length-1;continue}
+    if(/^\([^)]*\)$/.test(s))continue;
+    rows.push({text:s,seg})}
+  segs.forEach((g,i)=>{const nx=segs[i+1];if(nx&&nx.start>g.start)g.end=nx.start});
+  return{rows,segs,meta}}
+function sentences(r){const out=[];let cur='',q=false;
+  for(let i=0;i<r.length;i++){const c=r[i],nx=r[i+1];cur+=c;
+    if(c==='"')q=!q;else if(c==='“')q=true;else if(c==='”')q=false;
+    const brk=nx===undefined||/\s/.test(nx);
+    if(!q&&brk&&(/[.!?।॥]/.test(c)&&!(c==='.'&&(r[i-1]==='.'))||((c==='"'||c==='”')&&/[.!?।]/.test(r[i-1]||'')))){if(cur.trim())out.push(cur.trim());cur=''}}
+  if(cur.trim())out.push(cur.trim());return out}
+function quoteSplit(t){if(!state.quoteLines)return[t];const out=[];const re=/(["“][^"”]{2,}["”])/g;let last=0,m;
+  while(m=re.exec(t)){const words=m[1].split(/\s+/).length;if(words<3)continue;const pre=t.slice(last,m.index).trim();if(pre)out.push(pre);out.push(m[1]);last=m.index+m[1].length}
+  const rest=t.slice(last).trim();if(rest){if(out.length&&/^[,.!?।]?$/.test(rest))out[out.length-1]+=rest;else out.push(rest)}return out.length?out:[t]}
+function spkId(name){const n=String(name).trim().toLowerCase();const S=state.speakers;
+  if(S[1]&&(n===S[1].name.toLowerCase()||/^(wife|female|f|b|her|she|ఆమె|భార్య)$/.test(n)))return'b';return'a'}
+function split(text,mode){const out=[],P=parseScript(text);
+  const TAG=/^\[([^\]]{1,40})\]\s*/,SPK=/^\{([^}]{1,30})\}\s*/;
+  for(const{text:r,seg}of P.rows){let tag='',spk=null;const parts=mode==='line'?[r]:sentences(r).flatMap(x=>quoteSplit(x));const start=out.length;
+    for(let p of parts){let more=true;while(more){more=false;let m=p.match(TAG);if(m){tag=m[1].trim().toLowerCase();if(tag==='normal'||tag==='none')tag='';p=p.slice(m[0].length).trim();more=true}
+        m=p.match(SPK);if(m){spk=spkId(m[1]);p=p.slice(m[0].length).trim();more=true}}
+      if(p)out.push({text:p,tag,spk,seg,para:false})}
+    if(out.length>start)out[out.length-1].para=true}
+  out.segs=P.segs;out.meta=P.meta;return out}
+function buildScript(L){const rows=[];let row=[],prev='';for(const l of L){const t=l.tag||'';row.push((t!==prev?`[${t||'normal'}] `:'')+l.text);prev=t;if(l.para){rows.push(row.join(' '));row=[];prev=''}}if(row.length)rows.push(row.join(' '));return rows.join('\n')}
+
+async function applyScript(text,mode){
+  const key=l=>l.text;
+  const pool=new Map();state.lines.forEach(l=>{if(!pool.has(key(l)))pool.set(key(l),[]);pool.get(key(l)).push(l.id)});
+  const S=split(text,mode),tm=state.tagMap||{};
+  const sm=state.spkMap||{};
+  const lines=S.map(x=>{const q=pool.get(key(x));return{id:q&&q.length?q.shift():uid(),text:x.text,tag:x.text in tm?tm[x.text]:x.tag,spk:x.spk||sm[x.text]||'a',seg:x.seg,para:x.para}});
+  state.segs=S.segs;state.wpm=S.meta.wpm||0;if(!state.styleSet)state.style=/స్వామి|దేవి|పురాణ|భక్తి|విష్ణు|శివ|god|temple/i.test(text)?'devotional':'story';
+  const keep=new Set(lines.map(l=>l.id));const lost=state.lines.filter(l=>!keep.has(l.id)&&takes.has(l.id));
+  if(lost.length){const r=await dialog({title:`${lost.length} recorded take${lost.length>1?'s':''} will be removed`,body:`<p>These lines changed or were deleted from the script, so their recordings no longer match:</p><ul>${lost.slice(0,6).map(l=>`<li>${esc(l.text)}</li>`).join('')}${lost.length>6?`<li>and ${lost.length-6} more</li>`:''}</ul><p class="small">Lines you didn't change keep their takes.</p>`,actions:[{label:'Keep editing',value:'back'},{label:'Remove and apply',value:'ok',danger:true}]});
+    if(!r||r.v!=='ok')return false}
+  lost.forEach(l=>{takes.delete(l.id);decoded.delete(l.id);idbDel(l.id)});
+  Object.assign(state,{script:text,mode,lines,cur:Math.min(state.cur,Math.max(0,lines.length-1))});save();render(true);return true}
+
+async function editScript(){
+  const r=await dialog({wide:true,title:'Edit script',body:`<div class="form"><textarea name="t" aria-label="Script">${esc(state.script)}</textarea>
+    <label>Split into takes<select name="m"><option value="sentence"${state.mode==='sentence'?' selected':''}>One take per sentence</option><option value="line"${state.mode==='line'?' selected':''}>One take per line</option></select></label>
+    <p class="small">Sentences end at . ! ? or । — a new line also starts a new take. Lines you don't change keep their recordings.</p>
+    <p class="small">Put a feeling before a sentence, like <b>[sad]</b>, <b>[scared]</b>, <b>[mystery]</b>, <b>[whisper]</b>, <b>[excited]</b>, <b>[angry]</b>, <b>[happy]</b>, <b>[dramatic]</b> or <b>[calm]</b>. It lasts until the next feeling on that line; <b>[normal]</b> switches it off. Or use Add feelings to fill them in for you.</p>
+    <p class="small">Two voices: put <b>{${esc(state.speakers[1].name)}}</b> before a sentence or a quote for the second voice, and <b>{${esc(state.speakers[0].name)}}</b> to switch back. Or use Assign voices.</p></div>`,actions:[{label:'Cancel',value:null},{label:'Apply script',value:'ok',primary:true}]});
+  if(!r)return;if(!r.f.t.trim())return dialog({title:'Script is empty',body:'<p>Paste or type at least one sentence to record.</p>',actions:[{label:'OK',primary:true}]});
+  if(!await applyScript(r.f.t,r.f.m))editScript()}
+
+function ctx(){if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();return actx}
+async function ensureMic(){
+  if(stream)return true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){dialog({title:"This browser can't record here",body:`<p>Recording needs a secure page and a recent browser.</p><ul><li>Open the page from an https link, or as a file in Chrome or Edge on a computer.</li><li>On a phone, use Chrome (Android) or Safari 14.5+ (iPhone) over https.</li></ul>`,actions:[{label:'OK',primary:true}]});return false}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:state.mic?{exact:state.mic}:undefined,channelCount:1,echoCancellation:state.clean,noiseSuppression:state.clean,autoGainControl:false}})}
+  catch(e){const denied=e.name==='NotAllowedError';dialog({title:denied?'Microphone access was blocked':'No microphone found',body:`<p>${denied?'The browser was told not to share your microphone with this page.':'The browser could not open a microphone.'}</p><ul><li>Tap the lock or settings icon next to the address and set Microphone to Allow.</li><li>Close other apps using the mic (calls, other recorders), then try again.</li></ul><p class="small">Browser said: ${esc(e.name)} — ${esc(e.message)}</p>`,actions:[{label:'OK',primary:true}]});if(state.mic&&!denied){state.mic='';save()}return false}
+  const c=ctx();if(c.state==='suspended')await c.resume();
+  const src=c.createMediaStreamSource(stream);analyser=c.createAnalyser();analyser.fftSize=2048;src.connect(analyser);meter();return true}
+function stopMic(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;analyser=null}}
+let clipHold=0;
+function meter(){if(!analyser)return;const a=new Float32Array(analyser.fftSize);
+  const loop=()=>{if(!analyser){$('#lvl').style.width='0';$('#mlabel').textContent='Mic off. Press record to start it.';$('#mdb').textContent='';return}
+    analyser.getFloatTimeDomainData(a);let pk=0,s=0;for(const v of a){const x=Math.abs(v);if(x>pk)pk=x;s+=v*v}
+    const rms=Math.sqrt(s/a.length),db=20*Math.log10(rms||1e-6),w=Math.max(0,Math.min(100,(db+60)/60*100));
+    if(pk>=.98)clipHold=Date.now();const clip=Date.now()-clipHold<1200;
+    const L=$('#lvl');L.style.width=w+'%';L.style.background=clip?'var(--red)':db>-12?'var(--warn)':'var(--ok)';
+    $('#mlabel').textContent=clip?'Too loud — move back a little':db<-50?'Mic on · waiting for your voice':db>-12?'Loud — good, but careful':'Good level';
+    $('#mdb').textContent=Math.round(db)+' dB';requestAnimationFrame(loop)};loop()}
+
+function pickMime(){for(const m of['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'])if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return''}
+let cancelCount=false;
+function countdown(){cancelCount=false;$('#tally').textContent='Get ready';return new Promise(r=>{const c=document.createElement('div');c.className='count';$('#now').append(c);let n=3;const step=()=>{if(cancelCount||!n){c.remove();return r(!cancelCount)}c.textContent=n--;setTimeout(step,650)};step()})}
+
+async function startRec(skipCount){
+  if(rec||busy||!state.lines.length)return;busy=true;player.pause();$('#bRec').textContent='Cancel';
+  try{if(!await ensureMic())return;if(state.countdown&&!skipCount&&!await countdown()){toast('Cancelled');return}
+    const mime=pickMime(),chunks=[];const id=state.lines[state.cur].id;
+    const r=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:192000}:undefined);
+    r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    r.onstop=()=>finishTake(id,new Blob(chunks,{type:r.mimeType||mime||'audio/webm'}));
+    r.start(250);rec=r;recId=id;recT0=performance.now();
+    tick=setInterval(()=>{$('#tally').textContent='REC '+fmt((performance.now()-recT0)/1000)},250);render()}
+  finally{busy=false;if(!rec)render()}}
+function stopRec(next){if(!rec)return;pendingNext=!!next;const r=rec;rec=null;clearInterval(tick);r.stop();render()}
+
+async function analyse(blob){try{const buf=await ctx().decodeAudioData(await blob.arrayBuffer());let pk=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++){const x=Math.abs(d[i]);if(x>pk)pk=x}}return{buf,peak:pk}}catch(e){return null}}
+async function saveTake(l,blob,msg,silent){
+  const info=await analyse(blob);
+  if(!info||info.buf.duration<.2){if(!silent)toast('That take was empty. Try again.');return false}
+  const id=l.id,prev=takes.get(id),t={blob,dur:info.buf.duration,peak:info.peak,an:voiceStats(info.buf,l.text)};
+  takes.set(id,t);decoded.set(id,info.buf);idbPut(id,t);
+  if(silent)return true;
+  if(prev)toast(msg||'Retake saved',{label:'Undo',fn:()=>{takes.set(id,prev);decoded.delete(id);idbPut(id,prev);render()}});else if(msg)toast(msg);
+  return true}
+async function finishTake(id,blob){
+  const l=state.lines.find(x=>x.id===id);if(!l){pendingNext=false;return render()}
+  if(!await saveTake(l,blob)){pendingNext=false;return render()}
+  if(pendingNext){pendingNext=false;const nx=step(1);if(nx>=0){go(nx);if(state.handsfree)setTimeout(()=>startRec(true),450)}else{render();toast(state.me==='all'?'Last line done. Press Join and export.':`All of ${spkName(state.me)}'s lines are done. Send your takes, or join and export.`)}}
+  else render()}
+
+function play(){const l=state.lines[state.cur];const t=l&&takes.get(l.id);if(!t)return toast('Record this line first');
+  if(!player.paused){player.pause();return render()}if(playUrl)URL.revokeObjectURL(playUrl);playUrl=URL.createObjectURL(t.blob);player.src=playUrl;player.play().then(render).catch(()=>toast("Couldn't play this take"))}
+player.onended=player.onpause=()=>render();
+
+const mine=l=>state.me==='all'||(l.spk||'a')===state.me;
+function step(dir){const L=state.lines;for(let j=state.cur+dir;j>=0&&j<L.length;j+=dir)if(mine(L[j]))return j;return-1}
+const spkName=id=>(state.speakers.find(x=>x.id===(id||'a'))||state.speakers[0]).name;
+function go(j){if(rec||busy)return toast(busy?'Wait for the countdown, or cancel it':'Stop recording first');if(!state.lines.length)return;state.cur=Math.max(0,Math.min(state.lines.length-1,j));player.pause();save();render(true)}
+
+function syllables(t){let n=(t.match(/[అ-ఔ]|[క-హ](?!్)/g)||[]).length;
+  for(const w of t.match(/[A-Za-z]+/g)||[])n+=Math.max(1,(w.toLowerCase().match(/[aeiouy]+/g)||[]).length);
+  n+=(t.match(/\d/g)||[]).length*2;return Math.max(1,n)}
+function frameRms(x,sr){const hop=Math.round(sr*.01),win=Math.round(sr*.03),f=[];for(let s=0;s+win<=x.length;s+=hop){let e=0;for(let i=s;i<s+win;i++)e+=x[i]*x[i];f.push(Math.sqrt(e/win))}return{f,hop}}
+function voicedMask(f){const s=[...f].sort((a,b)=>a-b),noise=s[Math.floor(s.length*.1)]||0,loud=s[Math.floor(s.length*.95)]||0,th=Math.max(noise*2.5,loud*.12,.002);return f.map(v=>v>th)}
+function pitchTrack(x,sr,voiced,hop){
+  const d=Math.max(1,Math.round(sr/12000)),fs=sr/d,n=Math.floor(x.length/d),y=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0;for(let k=0;k<d;k++)s+=x[i*d+k]||0;y[i]=s/d}
+  const W=Math.round(fs*.04),lo=Math.floor(fs/400),hi=Math.ceil(fs/70),out=[];
+  for(let fi=0;fi<voiced.length;fi+=2){if(!voiced[fi])continue;const s=Math.floor(fi*hop/d);if(s+W+hi>=n)break;
+    let e0=0;for(let i=0;i<W;i++)e0+=y[s+i]*y[s+i];if(e0<1e-7)continue;let best=0,bl=0;
+    for(let l=lo;l<=hi;l++){let c=0,e1=0;for(let i=0;i<W;i++){const b=y[s+i+l];c+=y[s+i]*b;e1+=b*b}const r=c/Math.sqrt(e0*e1+1e-12);if(r>best){best=r;bl=l}}
+    if(best>.6&&bl)out.push(fs/bl)}return out}
+function voiceStats(buf,text){
+  const sr=buf.sampleRate,x=mono(buf),{f,hop}=frameRms(x,sr),v=voicedMask(f),a=v.indexOf(true),b=v.lastIndexOf(true);if(a<0)return null;
+  const pauses=[];let run=0;for(let i=a;i<=b;i++){if(!v[i])run++;else{if(run>=25)pauses.push({at:(i-run-a)*hop/sr,len:run*hop/sr});run=0}}
+  const span=(b-a+1)*hop/sr,speak=Math.max(.3,span-pauses.reduce((s,p)=>s+p.len,0));
+  let es=0,en=0;for(let i=a;i<=b;i++)if(v[i]){es+=f[i]*f[i];en++}
+  const p=pitchTrack(x,sr,v,hop);let pv=0,rise=0;
+  if(p.length>8){const srt=[...p].sort((m,n)=>m-n),med=srt[srt.length>>1],st=p.map(q=>12*Math.log2(q/med)).filter(s=>Math.abs(s)<12);
+    if(st.length>8){const mean=st.reduce((s,q)=>s+q,0)/st.length;pv=Math.sqrt(st.reduce((s,q)=>s+(q-mean)**2,0)/st.length);
+      const k=Math.max(2,Math.floor(st.length*.15)),tail=st.slice(-k),mid=st.slice(0,st.length-k);rise=tail.reduce((s,q)=>s+q,0)/tail.length-mid.reduce((s,q)=>s+q,0)/mid.length}}
+  return{rate:syllables(text)/speak,syl:syllables(text),speak,span,pauses,db:10*Math.log10(es/Math.max(1,en)+1e-12),pv,rise,pitched:p.length}}
+
+const BANDS={calm:[4,5.2],story:[4.8,6.2],normal:[5.6,7]};
+const band=()=>state.calib?[state.calib*.9,state.calib*1.1]:(BANDS[state.pace]||BANDS.story);
+function medianDb(){const a=[...takes.values()].map(t=>t.an&&t.an.db).filter(v=>v!=null).sort((m,n)=>m-n);return a.length?a[a.length>>1]:null}
+const SOFT=/whisper|soft|sad|slow|calm|quiet|gentle|scared|fear|tender|chant|devotional/,LOUD=/loud|shout|angry|excit|scream|happy|energ|joyful|announce/;
+const words=t=>t.split(/\s+/).filter(w=>/[\u0C00-\u0C7FA-Za-z0-9]/.test(w)).length;
+function paceOf(l,an){
+  if(state.wpm&&!state.calib){const w=words(l.text),sec=an.span||an.speak;return{ok:w>=4&&sec>=1,val:w/sec*60,lo:state.wpm*.88,hi:state.wpm*1.12,unit:'words a minute',d:0}}
+  const[lo,hi]=band();return{ok:(an.syl||syllables(l.text))>=6&&an.speak>=.8,val:an.rate,lo,hi,unit:'syllables a second',d:1}}
+function coach(l,t){
+  const an=t&&t.an,tips=[];if(!an)return{tips,fast:false,slow:false};
+  const pc=paceOf(l,an),{lo,hi}=pc,tag=l.tag||'',mdb=medianDb(),short=!pc.ok,fast=!short&&pc.val>hi,slow=!short&&pc.val<lo,r1=pc.val.toFixed(pc.d),aim=`${lo.toFixed(pc.d)}–${hi.toFixed(pc.d)}`,u=pc.unit;
+  if(short)tips.push({w:0,m:'Short line, so pace isn’t judged. Give it its own moment.'});
+  else if(fast)tips.push({w:1,m:`Too fast: ${r1} ${u}. Aim for ${aim}. Breathe before the line and stretch the key words.`});
+  else if(slow)tips.push({w:1,m:`Too slow: ${r1} ${u}. Aim for ${aim}. Keep the words flowing, and save the pauses for the dots and commas.`});
+  else tips.push({w:0,m:`Good pace: ${r1} ${u}.`});
+  const good=an.pauses.filter(p=>p.len>=.35).length;
+  if(/\.\.\.|…/.test(l.text)&&!good)tips.push({w:1,m:'Pause at the “...”. Hold the silence for about half a second before the next word.'});
+  else if(/,|—|–/.test(l.text)&&!an.pauses.length)tips.push({w:1,m:'Take a short breath at the comma or dash. Right now it runs straight through.'});
+  const longP=an.pauses.find(p=>p.len>1.6);if(longP)tips.push({w:1,m:`${longP.len.toFixed(1)} second gap at ${longP.at.toFixed(1)}s. That can sound like you lost your place, so keep it only if it's deliberate.`});
+  if(/\?\s*["”']?\s*$/.test(l.text)&&an.pitched>8&&an.rise<.8)tips.push({w:1,m:'This is a question. Let your voice rise on the last word.'});
+  if(an.pitched>8&&an.pv<1.3&&!SOFT.test(tag))tips.push({w:1,m:'Sounds flat. Lift your voice on the most important word and let it fall at the end.'});
+  if(tag&&mdb!=null&&takes.size>=3){
+    if(SOFT.test(tag)&&an.db>mdb-2)tips.push({w:1,m:`Marked [${tag}], but it's as loud as your normal lines. Bring your voice down.`});
+    if(LOUD.test(tag)&&an.db<mdb+1.5)tips.push({w:1,m:`Marked [${tag}], but it sounds like your normal lines. Give it more energy.`});
+    if(/sad|slow|scared|chant/.test(tag)&&pc.ok&&pc.val>(lo+hi)/2)tips.push({w:1,m:`[${tag}] lines land better a little slower.`})}
+  if(t.peak>=.99)tips.push({w:2,m:'Peaks hit the limit (clipping). Retake a little softer or further from the mic.'});
+  else if(t.peak<.08)tips.push({w:1,m:'Very quiet. Move closer to the mic and retake.'});
+  if(tips.every(x=>!x.w))tips.push({w:0,m:'Clean take. Pace, pauses and expression look good.'});
+  return{tips,fast,slow}}
+
+function badge(l,t){if(t.peak>=.99)return'<span class="chip c-red">Clipped</span>';const c=coach(l,t);
+  if(c.fast)return'<span class="chip c-warn">Fast</span>';if(c.slow)return'<span class="chip c-warn">Slow</span>';
+  if(c.tips.some(x=>x.w))return'<span class="chip c-warn">Check</span>';return`<span class="chip c-ok">${fmt(t.dur)}</span>`}
+const needsCheck=(l,t)=>t&&coach(l,t).tips.some(x=>x.w);
+
+function wsola(x,tempo,sr){
+  const N=Math.round(sr*.04)&~1,Hs=N>>1,tol=Math.round(sr*.012),Ha=Hs*tempo,win=new Float32Array(N);
+  for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+  const L=Math.ceil(x.length/tempo)+N,y=new Float32Array(L),ws=new Float32Array(L);let prev=0,o=0;
+  for(let k=0;;k++,o+=Hs){const nom=Math.round(k*Ha);if(nom+N>=x.length||o+N>=L)break;let best=nom;
+    const nat=prev+Hs;if(k>0&&nat+N<x.length){let bc=-Infinity;for(let d=-tol;d<=tol;d+=2){const p=nom+d;if(p<0||p+N>=x.length)continue;let c=0;for(let i=0;i<N;i+=3)c+=x[p+i]*x[nat+i];if(c>bc){bc=c;best=p}}}
+    for(let i=0;i<N;i++){y[o+i]+=x[best+i]*win[i];ws[o+i]+=win[i]}prev=best}
+  const end=Math.min(L,o+Hs);for(let i=0;i<end;i++)if(ws[i]>.05)y[i]/=ws[i];return y.slice(0,end)}
+async function fixOne(l,silent){
+  const t=takes.get(l.id);if(!t||!t.an)return false;const pc=paceOf(l,t.an),tempo=Math.max(.8,Math.min(1.25,((pc.lo+pc.hi)/2)/pc.val));
+  if(Math.abs(tempo-1)<.03){if(!silent)toast('Speed is already close to the target');return false}
+  let b=decoded.get(l.id);if(!b){const a=await analyse(t.blob);if(!a)return false;b=a.buf}
+  const y=wsola(mono(b),tempo,b.sampleRate);
+  return saveTake(l,wav(y,b.sampleRate),`Speed adjusted: ${Math.round(Math.abs(tempo-1)*100)}% ${tempo>1?'faster':'slower'}, same voice pitch`,silent)}
+async function fixAll(list){toast(`Adjusting ${list.length} line(s)…`);await new Promise(r=>setTimeout(r,40));let n=0;for(const r of list)if(await fixOne(r.l,true))n++;render();toast(`Speed adjusted on ${n} line(s). Listen to a few to check.`)}
+
+const fmtT=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+function sceneReport(){const S=state.segs||[];if(!S.length)return'';const rows=[];
+  S.forEach((g,gi)=>{const ls=state.lines.filter(l=>l.seg===gi);if(!ls.length)return;const rec=ls.filter(l=>takes.get(l.id)&&takes.get(l.id).an);if(!rec.length)return;
+    let dur=0;ls.forEach((l,i)=>{const t=takes.get(l.id),an=t&&t.an;dur+=an?(an.span||an.speak)/(state.narr?FEEL[feelOf(l.tag)].t:1)+.3:0;if(i<ls.length-1)dur+=(l.para?state.pgap:state.gap)/1000});
+    const target=g.end-g.start,full=rec.length===ls.length,diff=dur-target;
+    const cls=!full?'c-warn':diff>target*.15?'c-red':diff>0?'c-warn':'c-ok';
+    const msg=!full?`${rec.length} of ${ls.length} lines recorded so far`:diff>target*.15?`about ${Math.round(diff)}s too long. Read this scene a little faster or trim words.`:diff>0?`about ${Math.round(diff)}s over. The export speeds it up slightly to fit.`:`fits, with about ${Math.round(-diff)}s to spare.`;
+    rows.push(`<div class="reprow"><span class="chip ${cls}">${fmtT(g.start)}–${fmtT(g.end)}</span><span>${esc(g.label||'Scene')}: ${msg}</span></div>`)});
+  return rows.length?`<h3 style="font-size:16px;margin:16px 0 6px">Scene timing</h3><div class="rep">${rows.join('')}</div>`:''}
+async function ensureStats(){for(const l of state.lines){const t=takes.get(l.id);if(t&&!t.an){let b=decoded.get(l.id);if(!b){const a=await analyse(t.blob);if(!a)continue;b=a.buf;decoded.set(l.id,b)}t.an=voiceStats(b,l.text);idbPut(l.id,t)}}}
+async function coachReport(note){
+  await ensureStats();const L=state.lines,rows=L.map((l,i)=>({l,i,t:takes.get(l.id)})).filter(r=>r.t&&r.t.an);
+  if(!rows.length)return dialog({title:'Nothing to coach yet',body:'<p>Record or import a few lines first. The coach listens to each take and tells you what to change.</p>',actions:[{label:'OK',primary:true}]});
+  const pcs=rows.map(r=>paceOf(r.l,r.t.an)).filter(p=>p.ok),rates=(pcs.length?pcs:rows.map(r=>paceOf(r.l,r.t.an))).map(p=>p.val).sort((a,b)=>a-b),med=rates[rates.length>>1],P0=paceOf(rows[0].l,rows[0].t.an),lo=P0.lo,hi=P0.hi,U=P0.unit,D=P0.d;
+  const res=rows.map(r=>({...r,c:coach(r.l,r.t)})),sp=res.filter(r=>r.c.fast||r.c.slow),fast=res.filter(r=>r.c.fast).length,issues=res.filter(r=>r.c.tips.some(x=>x.w));
+  const spread=rates.length>3?(rates[Math.floor(rates.length*.9)]-rates[Math.floor(rates.length*.1)])/med:0;
+  const body=`${note?`<p>${esc(note)}</p>`:''}<p>Your typical pace is <b>${med.toFixed(D)}</b> ${U}. The target is ${lo.toFixed(D)}–${hi.toFixed(D)}${state.calib?' (your own chosen pace)':state.wpm?' (from your script: ~'+state.wpm+' words a minute)':''}.</p>${sceneReport()}
+    <ul><li>${fast} line(s) too fast, ${sp.length-fast} too slow.</li><li>${spread>.35?'Your speed changes a lot from line to line. Listeners notice that, so aim for a steadier rhythm.':'Your speed is steady across lines. Good.'}</li><li>${issues.length} of ${res.length} recorded lines have something to fix.</li></ul>
+    ${issues.length?`<div class="rep">${issues.slice(0,40).map(r=>`<div class="reprow"><button data-go="${r.i}">Line ${r.i+1}</button><span>${esc(r.c.tips.filter(x=>x.w).map(x=>x.m).join(' '))}</span></div>`).join('')}</div>`:'<p>Every recorded line looks good.</p>'}
+    ${sp.length?'<p class="small" style="margin-top:12px">Fix speed stretches or tightens your own recording to the target pace without changing your voice pitch. Retaking still sounds most natural.</p>':''}`;
+  const acts=[{label:'Close',value:null}];if(sp.length)acts.push({label:`Fix speed on ${sp.length} line(s)`,value:'fix',primary:true});
+  const r=await dialog({wide:true,title:'Voice coach',body,actions:acts});if(!r)return;
+  if(r.v==='fix')fixAll(sp);else if(String(r.v).startsWith('go:'))go(+r.v.slice(3))}
+
+const FEEL={none:{t:1,st:0,g:0},calm:{t:.94,st:0,g:-1,lp:9000,pause:1.3},sad:{t:.86,st:-1,g:-3,lp:5500,pause:1.5},whisper:{t:.92,st:0,g:-5,hs:3,pause:1.3},
+  happy:{t:1.06,st:1.2,g:1,hs:2},excited:{t:1.1,st:1.8,g:2.5,hs:3},angry:{t:1.04,st:-.5,g:3,drive:1.6},scared:{t:1.05,st:1,g:-1,trem:.2,pause:1.2},
+  mystery:{t:.88,st:-1.5,g:-1,rev:.3,pause:1.6},dramatic:{t:.9,st:-.5,g:1,rev:.15,pause:1.8},
+  devotional:{t:.95,st:0,g:0,lp:10000,rev:.12,pause:1.3},awe:{t:.92,st:.5,g:1,rev:.16,pause:1.5},tender:{t:.92,st:.3,g:-2,hs:1,pause:1.3},
+  joyful:{t:1.04,st:1,g:2,hs:2,rev:.1},chant:{t:.85,st:-.5,g:0,rev:.35,pause:2},announce:{t:1.02,st:.5,g:1.5,hs:1.5}};
+const FEEL_TE={none:'normal',calm:'ప్రశాంతం',sad:'బాధ',whisper:'మెల్లగా',happy:'సంతోషం',excited:'ఉత్సాహం',angry:'కోపం',scared:'భయం',mystery:'రహస్యం',dramatic:'డ్రామా',
+  devotional:'భక్తి',awe:'ఆశ్చర్యం',tender:'వాత్సల్యం',joyful:'వేడుక',chant:'నామస్మరణ',announce:'ప్రకటన'};
+const STYLE_FEELS={devotional:['devotional','awe','tender','joyful','sad','dramatic','chant','announce','calm','none'],story:['none','calm','sad','whisper','happy','excited','angry','scared','mystery','dramatic','announce']};
+const KW_DEV=[['chant',/గోవిందా|ఓం నమో|నమో వేంకటేశ|నామస్మరణ/],['announce',/సబ్స్క్రైబ్|subscribe|లైక్ చేయ|షేర్ చేయ/i],['calm',/^గమనిక|disclaimer/i],
+  ['sad',/మనస్తాప|బాధ(?!్య)|వియోగ|ఆకలిదప్పుల|కలత|ఉండలేకపోయ|కన్నీ|దుఃఖ/],['dramatic',/ఆగ్రహ|తన్నారు|తన్నినా|కొట్టబో|హఠాత్తు|అకస్మాత్తు/],
+  ['joyful',/కళ్యాణం|సంతోష|ఆనంద|పూలవాన|పులకించ|అంగరంగ/],['tender',/ప్రేమ|వాత్సల్య|కన్నబిడ్డ|తల్లి|హృదయాలు|ఆదరించ/],
+  ['awe',/ఆశ్చర్య|అద్భుత|దివ్యకాంతు|\?\s*$|!\s*$/]];
+function feelOf(tag){if(!tag)return'none';for(const k in FEEL)if(tag.includes(k))return k;
+  if(/devot|bhakti|reveren|prayer/.test(tag))return'devotional';if(/wonder|amaz/.test(tag))return'awe';if(/love|affection|warm/.test(tag))return'tender';if(/celebrat|festiv/.test(tag))return'joyful';
+  if(/soft|quiet|gentle|whisp/.test(tag))return'whisper';if(/fear|shak|nerv/.test(tag))return'scared';if(/joy|cheer|laugh/.test(tag))return'happy';
+  if(/horror|eerie|dark|suspense|myster/.test(tag))return'mystery';if(/shout|loud|rage/.test(tag))return'angry';if(/slow|tender/.test(tag))return'calm';return'none'}
+const KW=[['scared',/భయ|వణుకు|వణికి|వణుకుతు|దడ|ఉలిక్కి|scared|fear|shiver/i],['sad',/ఏడ్చ|ఏడుపు|కన్నీ|బాధ|దుఃఖ|ఒంటరి|వెళ్లిపోయ|చనిపో|లోకంలో లేదు|miss|cry|sad|tears/i],
+  ['angry',/కోప|అరిచ|అరుస్త|ద్వేష|angry|shout/i],['happy',/నవ్వ|సంతోష|ఆనంద|చిరునవ్వ|laugh|smile|happy/i],['whisper',/గుసగుస|మెల్లగా|మెల్లని|నెమ్మదిగా|whisper|softly/i],
+  ['excited',/ఒక్కసారిగా|అకస్మాత్తు|హఠాత్తు|suddenly|!/i],['mystery',/చీకటి|నిశ్శబ్ద|రహస్య|అర్ధరాత్రి|రాత్రి|11:13|secret|dark|midnight/i]];
+const kwFeel=t=>{if(state.style==='devotional'){for(const[k,re]of KW_DEV)if(re.test(t))return k;return'devotional'}for(const[k,re]of KW)if(re.test(t))return k;return'none'};
+
+function resample(x,f){const n=Math.floor(x.length/f),y=new Float32Array(n);for(let i=0;i<n;i++){const p=i*f,j=Math.floor(p),a=p-j;y[i]=(x[j]||0)*(1-a)+(x[j+1]||0)*a}return y}
+function impulse(c,sec){const n=Math.round(c.sampleRate*sec),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);return b}
+function shapePauses(x,sr,factor,dots){
+  const{f,hop}=frameRms(x,sr),v=voicedMask(f),a=v.indexOf(true),b=v.lastIndexOf(true);if(a<0)return x;
+  const ps=[];let run=0;for(let i=a;i<=b;i++){if(!v[i])run++;else{if(run>=18)ps.push({at:Math.round((i-run/2)*hop),len:run*hop});run=0}}
+  if(!ps.length)return x;const big=ps.reduce((m,p)=>p.len>m.len?p:m,ps[0]);
+  const ins=ps.map(p=>({at:p.at,n:Math.round(p.len*(factor-1))+(dots&&p===big?Math.round(sr*.35):0)}));
+  const y=new Float32Array(x.length+ins.reduce((s,q)=>s+q.n,0));let src=0,dst=0;
+  for(const q of ins){y.set(x.subarray(src,q.at),dst);dst+=q.at-src+q.n;src=q.at}y.set(x.subarray(src),dst);return y}
+const timedOn=()=>state.fitTime&&(state.segs||[]).length>0&&state.lines.some(l=>l.seg!=null);
+const VOICES={natural:{label:'Natural (no change)'},warm:{label:'Warm and full',lows:2.5,highs:-1},deep:{label:'Deep and rich',st:-.6,lows:3.5,highs:-1},
+  clear:{label:'Clear and sweet',hp:110,pres:2.5,air:1.5},bright:{label:'Bright and lively',pres:1.5,air:3},soft:{label:'Soft and gentle',highs:-2,g:-1}};
+let levelGain={};
+async function narrate(x,sr,l,an){
+  const F=FEEL[feelOf(l.tag)],sp=state.speakers.find(q=>q.id===(l.spk||'a'))||state.speakers[0],V=VOICES[sp.voice]||VOICES.natural;let tempo=F.t;
+  const lg=state.levelMatch?(levelGain[l.spk||'a']||0):0;if(lg){const k=10**(lg/20);x=Float32Array.from(x,v=>v*k)}
+  if(V.st){const pv=2**(V.st/12);x=wsola(resample(x,pv),1/pv,sr)}
+  if(state.evenPace&&an&&!timedOn()){const pc=paceOf(l,an);if(pc.ok)tempo*=Math.max(.85,Math.min(1.2,((pc.lo+pc.hi)/2)/pc.val))}
+  if(/!\s*["”']?\s*$/.test(l.text))tempo*=1.03;
+  const p=2**(F.st/12);let y=p!==1?resample(x,p):x;const T=tempo/p;if(Math.abs(T-1)>.01)y=wsola(y,T,sr);
+  y=shapePauses(y,sr,F.pause||1.2,/\.\.\.|…/.test(l.text));
+  if(F.trem)for(let i=0;i<y.length;i++)y[i]*=1-F.trem*(.5+.5*Math.sin(2*Math.PI*5.5*i/sr));
+  if(F.drive){const d=Math.tanh(F.drive);for(let i=0;i<y.length;i++)y[i]=Math.tanh(y[i]*F.drive)/d}
+  const oc=new OfflineAudioContext(1,y.length+(F.rev?Math.round(sr*1.2):0),sr),b=oc.createBuffer(1,y.length,sr);b.copyToChannel(y,0);
+  const s=oc.createBufferSource();s.buffer=b;let node=s;
+  if(F.lp){const q=oc.createBiquadFilter();q.type='lowpass';q.frequency.value=F.lp;node.connect(q);node=q}
+  if(F.hs){const q=oc.createBiquadFilter();q.type='highshelf';q.frequency.value=3500;q.gain.value=F.hs;node.connect(q);node=q}
+  const vf=(type,fq,gain)=>{const q=oc.createBiquadFilter();q.type=type;q.frequency.value=fq;if(gain!=null)q.gain.value=gain;node.connect(q);node=q};
+  if(V.hp)vf('highpass',V.hp);if(V.lows)vf('lowshelf',180,V.lows);if(V.pres)vf('peaking',3000,V.pres);if(V.air)vf('highshelf',8000,V.air);if(V.highs)vf('highshelf',5000,V.highs);if(V.g)vf('lowshelf',20000,V.g);
+  const g=oc.createGain();g.gain.value=10**(F.g/20);node.connect(g);g.connect(oc.destination);
+  if(F.rev){const c=oc.createConvolver();c.buffer=impulse(oc,1.4);const w=oc.createGain();w.gain.value=F.rev;g.connect(c);c.connect(w);w.connect(oc.destination)}
+  s.start();return(await oc.startRendering()).getChannelData(0)}
+async function polish(x,sr){
+  const oc=new OfflineAudioContext(1,x.length+Math.round(sr*.4),sr),b=oc.createBuffer(1,x.length,sr);b.copyToChannel(x,0);const s=oc.createBufferSource();s.buffer=b;
+  const mk=(type,fq,gain,Q)=>{const q=oc.createBiquadFilter();q.type=type;q.frequency.value=fq;if(gain!=null)q.gain.value=gain;if(Q)q.Q.value=Q;return q};
+  const hp=mk('highpass',80),warm=mk('peaking',220,1.5,.8),pres=mk('peaking',3200,1.5,.9),comp=oc.createDynamicsCompressor();
+  comp.threshold.value=-24;comp.ratio.value=3;comp.knee.value=10;comp.attack.value=.005;comp.release.value=.2;
+  s.connect(hp);hp.connect(warm);warm.connect(pres);pres.connect(comp);comp.connect(oc.destination);
+  const cv=oc.createConvolver();cv.buffer=impulse(oc,.6);const w=oc.createGain();w.gain.value=.05;comp.connect(cv);cv.connect(w);w.connect(oc.destination);
+  s.start();return(await oc.startRendering()).getChannelData(0)}
+function normalize(x){let pk=0;for(const v of x){const a=Math.abs(v);if(a>pk)pk=a}if(pk>0){const g=Math.min(4,.89/pk);for(let i=0;i<x.length;i++)x[i]*=g}return x}
+function computeLevels(){levelGain={};const by={};for(const l of state.lines){const t=takes.get(l.id);if(t&&t.an)(by[l.spk||'a']=by[l.spk||'a']||[]).push(t.an.db)}
+  const med=a=>{a=[...a].sort((m,n)=>m-n);return a[a.length>>1]},ks=Object.keys(by);if(ks.length<2)return;const all=med(ks.map(k=>med(by[k])));
+  for(const k of ks)levelGain[k]=Math.max(-9,Math.min(9,all-med(by[k])))}
+async function previewNarr(){await ensureStats();computeLevels();
+  const l=state.lines[state.cur],t=takes.get(l.id);if(!t)return toast('Record this line first');
+  let b=decoded.get(l.id);if(!b){const a=await analyse(t.blob);if(!a)return;b=a.buf}
+  toast('Shaping this line…');const sr=b.sampleRate;let x=mono(b);if(state.trim)x=trim(x,sr);
+  x=normalize(await polish(await narrate(Float32Array.from(x),sr,l,t.an),sr));
+  if(playUrl)URL.revokeObjectURL(playUrl);playUrl=URL.createObjectURL(wav(x,sr));player.src=playUrl;player.play().then(render).catch(()=>toast("Couldn't play the preview"))}
+
+async function groqTags(key){
+  const H={'Authorization':'Bearer '+key,'Content-Type':'application/json'};
+  const ms=await fetch('https://api.groq.com/openai/v1/models',{headers:H});
+  if(!ms.ok)throw new Error(ms.status===401?'Groq rejected that key. Check it at console.groq.com.':'Groq answered '+ms.status+'.');
+  const ids=(await ms.json()).data.map(m=>m.id),pref=['llama-3.3-70b-versatile','openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.1-8b-instant'];
+  const model=pref.find(p=>ids.includes(p))||ids.find(i=>!/whisper|tts|guard|orpheus|playai|compound|prompt/.test(i));if(!model)throw new Error('No chat model is available on this Groq key.');
+  const n=state.lines.length,names=Object.keys(FEEL).join(', ');
+  const messages=[{role:'system',content:`You direct voice narration for Telugu ${state.style==='devotional'?'devotional mythology (purana) story':'story'} videos on YouTube. For each numbered line, choose the single feeling the narrator should use, from exactly these words: ${names}. ${state.style==='devotional'?'This is a reverent devotional narration: use "devotional" by default; "awe" for wondrous reveals and the opening questions; "tender" for motherly love and affection; "joyful" for weddings and celebrations; "sad" for separation or hurt; "dramatic" for sudden conflict; "chant" for divine name chanting like Govinda or Om Namo; "announce" for subscribe requests; "calm" for disclaimers. Do not use angry, scared, mystery, excited or whisper.':'Use "none" for plain narration.'} Judge by the story's context and the moment, not single words, and don't overuse strong feelings. Reply only with JSON like {"tags":["none","mystery",...]} containing exactly ${n} items, one per line in order.`},{role:'user',content:state.lines.map((l,i)=>`${i+1}. ${l.text}`).join('\n')}];
+  const call=async fmt=>fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:H,body:JSON.stringify({model,temperature:.3,messages,...(fmt?{response_format:{type:'json_object'}}:{})})});
+  let r=await call(true);if(r.status===400)r=await call(false);
+  if(!r.ok)throw new Error(r.status===429?'Groq rate limit reached. Wait a minute and try again.':'Groq answered '+r.status+'.');
+  const txt=(await r.json()).choices?.[0]?.message?.content||'',m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('Groq replied in an unexpected format. Try again.');
+  const tags=JSON.parse(m[0]).tags;if(!Array.isArray(tags))throw new Error('Groq replied in an unexpected format. Try again.');
+  return{model,tags:state.lines.map((_,i)=>{const t=String(tags[i]||'none').toLowerCase().trim();return FEEL[t]?t:'none'})}}
+
+async function feelings(){
+  if(!state.lines.length)return toast('Add your script first');
+  const r=await dialog({title:'Add feelings to your script',body:`<p>Each sentence gets a feeling. When narration style is on, your own recording of that sentence is shaped to match it. Sad lines get slower and lower, scared lines get a shaky voice, and mystery lines get an echo. You can change any of them before applying.</p>
+    <div class="form"><label>Story type<select name="style"><option value="devotional"${state.style==='devotional'?' selected':''}>Devotional / mythology (భక్తి కథ)</option><option value="story"${state.style!=='devotional'?' selected':''}>Story, suspense or horror</option></select></label><label>How to choose<select name="how"><option value="kw">Quick: by keywords in the script (no AI)</option><option value="groq"${state.groqKey?' selected':''}>Smart: Groq reads the story (your API key)</option></select></label>
+    <label>Groq API key (only for Smart)<input type="password" name="key" autocomplete="off" placeholder="gsk_…" value="${esc(state.groqKey)}" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px"></label>
+    <p class="small">Smart mode sends only your script text to Groq. Your voice never leaves this browser. The key is saved in this browser only.</p></div>`,actions:[{label:'Cancel',value:null},{label:'Suggest feelings',value:'ok',primary:true}]});
+  if(!r||r.v!=='ok')return;state.style=r.f.style;state.styleSet=true;save();let tags,src='keywords';
+  if(r.f.how==='groq'){const key=r.f.key.trim();if(!key){toast('Paste your Groq key first');return feelings()}state.groqKey=key;save();toast('Groq is reading your script…');
+    try{const g=await groqTags(key);tags=g.tags;src='Groq ('+g.model+')'}catch(e){const net=e instanceof TypeError;return dialog({title:"Groq couldn't suggest feelings",body:`<p>${net?"Couldn't reach Groq from this page. Check your internet connection. If you opened the page as a file, try it from its https link instead.":esc(e.message||String(e))}</p><p class="small">You can use Quick mode instead, which works without the internet.</p>`,actions:[{label:'OK',primary:true}]})}}
+  else tags=state.lines.map(l=>kwFeel(l.text));
+  const order=[...new Set([...(STYLE_FEELS[state.style]||[]),...Object.keys(FEEL)])];
+  const opts=k=>order.map(o=>`<option value="${o}"${o===k?' selected':''}>${o==='none'?'normal':o} · ${FEEL_TE[o]}</option>`).join('');
+  const r2=await dialog({wide:true,title:'Check the feelings',body:`<p class="small">Suggested by ${esc(src)}. Change anything that doesn't fit, then apply.</p><div class="rep">${state.lines.map((l,i)=>`<div class="reprow"><select name="f${i}" aria-label="Feeling for line ${i+1}" style="min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg)">${opts(tags[i])}</select><span>${i+1}. ${esc(l.text)}</span></div>`).join('')}</div>`,actions:[{label:'Cancel',value:null},{label:'Apply feelings',value:'ok',primary:true}]});
+  if(!r2||r2.v!=='ok')return;
+  const tm=state.tagMap||(state.tagMap={});state.lines.forEach((l,i)=>{const v=r2.f['f'+i];l.tag=v&&v!=='none'?v:'';tm[l.text]=l.tag});save();render();toast('Feelings applied to every line')}
+
+const FEM=/లక్ష్మీదేవి|లక్ష్మి|పద్మావతి|వకుళ|దేవి|మాయ|అమ్మ|ఆమె|తల్లి|రాణి|ధరణీ|యశోద|సీత|పార్వతి|అమ్మాయి|స్త్రీ|భార్య|\bshe\b|\bher\b/i;
+const isQuote=t=>/^["“]/.test(t.trim());
+function quickVoices(){const L=state.lines;return L.map((l,i)=>{if(l.spk==='b')return'b';if(!isQuote(l.text))return'a';const c=((L[i-1]||{}).text||'')+' '+((L[i+1]||{}).text||'');return FEM.test(c)?'b':'a'})}
+async function groqJSON(key,system,user){
+  const H={'Authorization':'Bearer '+key,'Content-Type':'application/json'};
+  const ms=await fetch('https://api.groq.com/openai/v1/models',{headers:H});
+  if(!ms.ok)throw new Error(ms.status===401?'Groq rejected that key. Check it at console.groq.com.':'Groq answered '+ms.status+'.');
+  const ids=(await ms.json()).data.map(m=>m.id),pref=['llama-3.3-70b-versatile','openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.1-8b-instant'];
+  const model=pref.find(q=>ids.includes(q))||ids.find(i=>!/whisper|tts|guard|orpheus|playai|compound|prompt/.test(i));if(!model)throw new Error('No chat model is available on this Groq key.');
+  const messages=[{role:'system',content:system},{role:'user',content:user}];
+  const call=fmt=>fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:H,body:JSON.stringify({model,temperature:.2,messages,...(fmt?{response_format:{type:'json_object'}}:{})})});
+  let r=await call(true);if(r.status===400)r=await call(false);
+  if(!r.ok)throw new Error(r.status===429?'Groq rate limit reached. Wait a minute and try again.':'Groq answered '+r.status+'.');
+  const txt=((await r.json()).choices||[{}])[0].message.content||'',m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('Groq replied in an unexpected format. Try again.');
+  return{model,json:JSON.parse(m[0])}}
+async function assignVoices(){
+  if(!state.lines.length)return toast('Add your script first');const[A,B]=state.speakers;
+  const r=await dialog({title:'Assign voices',body:`<p><b>${esc(A.name)}</b> reads the narration. <b>${esc(B.name)}</b> says the words of female characters, like Lakshmi Devi's or Padmavati's dialogue. Pick how to suggest it, then check every line before applying.</p>
+    <div class="form"><label>How to choose<select name="how"><option value="kw">Quick: quoted lines next to a female name (no AI)</option><option value="groq"${state.groqKey?' selected':''}>Smart: Groq reads the story (your API key)</option><option value="keep">Just let me set them myself</option></select></label>
+    <label>Groq API key (only for Smart)<input type="password" name="key" autocomplete="off" placeholder="gsk_…" value="${esc(state.groqKey)}" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px"></label>
+    <p class="small">Tip: names and voice styles for both voices are in Settings.</p></div>`,actions:[{label:'Cancel',value:null},{label:'Continue',value:'ok',primary:true}]});
+  if(!r||r.v!=='ok')return;let v,src='your current choices';
+  if(r.f.how==='kw'){v=quickVoices();src='quick rules'}
+  else if(r.f.how==='groq'){const key=r.f.key.trim();if(!key){toast('Paste your Groq key first');return assignVoices()}state.groqKey=key;save();toast('Groq is reading your script…');
+    try{const n=state.lines.length,g=await groqJSON(key,`You cast voices for a Telugu YouTube narration with two voices. "a" is the male narrator: he reads all narration and the words of male characters. "b" is a female voice: she speaks only the words of female characters, such as dialogue in quotes said by a woman, goddess or girl. Lines that are narration stay "a" even if they are about a woman. Reply only with JSON like {"voices":["a","b",...]} containing exactly ${n} items, one per line in order.`,state.lines.map((l,i)=>`${i+1}. ${l.text}`).join('\n'));
+      const arr=g.json.voices;if(!Array.isArray(arr))throw new Error('Groq replied in an unexpected format. Try again.');v=state.lines.map((_,i)=>arr[i]==='b'?'b':'a');src='Groq ('+g.model+')'}
+    catch(e){return dialog({title:"Groq couldn't assign voices",body:`<p>${e instanceof TypeError?"Couldn't reach Groq. Check your internet connection.":esc(e.message||String(e))}</p><p class="small">Quick mode works without the internet.</p>`,actions:[{label:'OK',primary:true}]})}}
+  else v=state.lines.map(l=>l.spk||'a');
+  const nb=v.filter(x=>x==='b').length;
+  const r2=await dialog({wide:true,title:'Check the voices',body:`<p class="small">Suggested by ${esc(src)}: ${nb} line(s) for ${esc(B.name)}, ${v.length-nb} for ${esc(A.name)}.</p><div class="rep">${state.lines.map((l,i)=>`<div class="reprow"><select name="v${i}" aria-label="Voice for line ${i+1}" style="min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"><option value="a"${v[i]==='a'?' selected':''}>${esc(A.name)}</option><option value="b"${v[i]==='b'?' selected':''}>${esc(B.name)}</option></select><span>${i+1}. ${esc(l.text)}</span></div>`).join('')}</div>`,actions:[{label:'Cancel',value:null},{label:'Apply voices',value:'ok',primary:true}]});
+  if(!r2||r2.v!=='ok')return;const sm=state.spkMap||(state.spkMap={});
+  state.lines.forEach((l,i)=>{l.spk=r2.f['v'+i]==='b'?'b':'a';sm[l.text]=l.spk});save();render(true);
+  toast(`${state.lines.filter(l=>l.spk==='b').length} line(s) set for ${B.name}`)}
+
+const b64=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)});
+async function sendTakes(){
+  const who=state.me,ls=state.lines.filter(l=>takes.has(l.id)&&(who==='all'||(l.spk||'a')===who));
+  if(!ls.length)return dialog({title:'No takes to send yet',body:`<p>${who==='all'?'Record some lines first.':esc(spkName(who))+' hasn’t recorded any lines yet.'}</p>`,actions:[{label:'OK',primary:true}]});
+  toast('Packing your takes…');const items=[];for(const l of ls){const t=takes.get(l.id);items.push({text:l.text,spk:l.spk||'a',mime:t.blob.type||'audio/webm',data:await b64(t.blob)})}
+  const from=who==='all'?'all':spkName(who);
+  const pack={app:'voicetakes',v:1,from,title:state.title,script:state.script,mode:state.mode,tagMap:state.tagMap,spkMap:state.spkMap,speakers:state.speakers,items};
+  const blob=new Blob([JSON.stringify(pack)],{type:'application/json'}),name=`${fname()}_${from.replace(/\s+/g,'_')}_takes.json`,file=new File([blob],name,{type:'application/json'}),url=URL.createObjectURL(blob);
+  let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
+  const pr=dialog({title:`${items.length} take${items.length>1?'s':''} ready to send`,body:`<p>Send this file to the other phone by WhatsApp, Drive or Bluetooth. On that phone, open Voice Takes and tap <b>Add takes from a file</b>.</p><p class="small">${(blob.size/1048576).toFixed(1)} MB · ${esc(name)}</p><div class="dacts" style="justify-content:flex-start" id="sendActs"><a class="btn" href="${url}" download="${esc(name)}">Download file</a></div>`,actions:[{label:'Done',primary:true}]});
+  if(can){const b=document.createElement('button');b.type='button';b.textContent='Share';b.onclick=async()=>{try{await navigator.share({files:[file],title:'Voice Takes'})}catch(e){if(e.name!=='AbortError')toast("Couldn't open sharing. Use Download file.")}};$('#sendActs').append(b)}
+  await pr}
+async function receiveTakes(file){
+  let pack=null;try{pack=JSON.parse(await file.text())}catch(e){}
+  if(!pack||pack.app!=='voicetakes'||!Array.isArray(pack.items))return dialog({title:"That isn't a Voice Takes file",body:'<p>Choose the <b>…_takes.json</b> file that was sent from Voice Takes.</p>',actions:[{label:'OK',primary:true}]});
+  if(!state.lines.length&&pack.script){state.tagMap=pack.tagMap||{};state.spkMap=pack.spkMap||{};if(pack.speakers)state.speakers=pack.speakers;await applyScript(pack.script,pack.mode||'sentence')}
+  const byText=new Map(state.lines.map(l=>[l.text,l])),miss=[];let n=0,keepMine=false;
+  const clash=pack.items.filter(it=>byText.has(it.text)&&takes.has(byText.get(it.text).id)).length;
+  if(clash){const r=await dialog({title:`${clash} line(s) already have a take on this phone`,body:'<p>The file also has takes for these lines. Which should stay?</p>',actions:[{label:'Keep mine',value:'keep'},{label:'Use the file’s takes',value:'use',primary:true}]});if(!r)return;keepMine=r.v==='keep'}
+  toast('Adding takes…');
+  for(const it of pack.items){const l=byText.get(it.text);if(!l){miss.push(it.text);continue}if(keepMine&&takes.has(l.id))continue;
+    if(it.spk&&l.spk!==it.spk){l.spk=it.spk;(state.spkMap||(state.spkMap={}))[l.text]=it.spk}
+    const bin=Uint8Array.from(atob(it.data),c=>c.charCodeAt(0));if(await saveTake(l,new Blob([bin],{type:it.mime||'audio/webm'}),null,true))n++}
+  save();render(true);
+  dialog({title:`${n} take${n===1?'':'s'} added`,body:`<p>From ${esc(pack.from||'the other phone')}.${n?' They join with your lines when you export.':''}</p>${miss.length?`<p>${miss.length} take(s) didn't match a line in this script, so they were skipped. Use the same script on both phones.</p><ul>${miss.slice(0,4).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}`,actions:[{label:'OK',primary:true}]})}
+
+async function importFull(file){
+  const L=state.lines;if(!L.length)return;toast('Reading your recording…');let buf;
+  try{buf=await ctx().decodeAudioData(await file.arrayBuffer())}catch(e){return dialog({title:"Couldn't read that file",body:'<p>Use an MP3, WAV, M4A or WebM audio file.</p>',actions:[{label:'OK',primary:true}]})}
+  const sr=buf.sampleRate,x=mono(buf),{f,hop}=frameRms(x,sr),v=voicedMask(f),a=v.indexOf(true),b=v.lastIndexOf(true);
+  if(a<0)return dialog({title:'No voice found',body:'<p>That file seems to be silent.</p>',actions:[{label:'OK',primary:true}]});
+  const gaps=[];let run=0;for(let i=a;i<=b;i++){if(!v[i])run++;else{if(run>=15)gaps.push({mid:Math.round((i-run/2)*hop),len:run});run=0}}
+  const need=L.length-1;
+  if(gaps.length<need)return dialog({title:'Not enough pauses to split',body:`<p>Your script has ${L.length} lines, but the recording only has ${gaps.length+1} clear pieces of speech.</p><ul><li>Leave a clear half-second pause between sentences when you record.</li><li>Check this is the same script you read.</li></ul>`,actions:[{label:'OK',primary:true}]});
+  if(takes.size){const r=await dialog({title:'Replace your existing takes?',body:`<p>${takes.size} line(s) already have takes. Importing replaces them all with pieces of this recording.</p>`,actions:[{label:'Cancel',value:null},{label:'Replace takes',value:'ok',danger:true}]});if(!r||r.v!=='ok')return}
+  const cuts=gaps.sort((p,q)=>q.len-p.len).slice(0,need).map(g=>g.mid).sort((p,q)=>p-q);
+  const bounds=[Math.max(0,a*hop-Math.round(sr*.1)),...cuts,Math.min(x.length,(b+3)*hop+Math.round(sr*.1))];
+  for(let i=0;i<L.length;i++)await saveTake(L[i],wav(x.slice(bounds[i],bounds[i+1]),sr),null,true);
+  render(true);coachReport(`Your recording was split into ${L.length} lines at its longest pauses. Play a few lines to check the split, then go through the coaching below.`)}
+
+function render(scroll){
+  const L=state.lines,n=L.length,done=L.filter(l=>takes.has(l.id)).length,tot=L.reduce((a,l)=>a+(takes.get(l.id)?.dur||0),0);
+  $('#title').value=state.title;$('#stats').textContent=n?`${done} of ${n} recorded · ${fmt(tot)} of audio`:'No script yet';$('#prog').style.width=n?done/n*100+'%':'0';
+  $('#empty').hidden=!!n;$('#work').hidden=!n;if(!n)return;
+  const i=state.cur,l=L[i],t=takes.get(l.id),live=!!rec;
+  $('#cue').classList.toggle('live',live);const sg=l.seg!=null&&state.segs?state.segs[l.seg]:null;$('#pos').textContent=`Line ${i+1} of ${n}`+(sg?` · ${fmtT(sg.start)}–${fmtT(sg.end)} ${sg.label}`:'');
+  if(!live)$('#tally').textContent=t?'Recorded':'Ready';
+  const wc=$('#who-chip');wc.textContent='Voice: '+spkName(l.spk);wc.className='dir'+(l.spk==='b'?' spk-b':'');
+  const sel=$('#who'),opts=[['all','Everyone’s lines'],...state.speakers.map(x=>[x.id,x.name+'’s lines'])];
+  sel.innerHTML=opts.map(([v,t])=>`<option value="${v}"${state.me===v?' selected':''}>${esc(t)}</option>`).join('');
+  $('#prev').textContent=L[i-1]?L[i-1].text:'';$('#next').textContent=L[i+1]?'Next: '+L[i+1].text:'End of script';
+  const now=$('#now');if(!now.querySelector('.count'))now.textContent=l.text;now.style.fontSize=`clamp(20px,5vw,${state.size}px)`;
+  $('#bRec').textContent=live?'Stop':t?'Retake':'Record';$('#bRec').setAttribute('aria-label',live?'Stop recording':t?'Record this line again':'Record this line');
+  $('#bPlay').textContent=!player.paused?'Pause':'Play';
+  const dir=$('#dir');dir.hidden=!l.tag;dir.textContent=l.tag?'Feeling: '+l.tag:'';
+  const c=coach(l,t);
+  $('#take').innerHTML=live?'<span class="chip c-red">Recording — read the line, then stop</span>':t?`${badge(l,t)}<span>Take saved · ${fmt(t.dur)}</span>`:'<span>Not recorded yet</span>';
+  $('#tips').innerHTML=live||!t?'':c.tips.map(x=>`<li class="w${x.w}">${esc(x.m)}</li>`).join('');
+  $('#tacts').innerHTML=live?'':`${c.fast||c.slow?'<button id="aFix">Fix speed</button>':''}${t?'<button id="aNarr">Hear narration style</button>':''}${t&&t.an?'<button id="aPace">Use this as my pace</button>':''}<button id="aImp">Import audio for this line</button>`;
+  $('#filter').value=state.filter;
+  $('#list').innerHTML=L.map((x,j)=>{const tk=takes.get(x.id);if(!mine(x))return'';if(state.filter==='todo'&&tk)return'';if(state.filter==='warn'&&!needsCheck(x,tk))return'';
+    return`<li tabindex="0" data-j="${j}" class="${j===i?'on ':''}${tk?'done':''}"><span class="n">${j+1}</span><span>${x.spk==='b'?`<span class="chip c-red" style="font-size:11px;padding:0 8px">${esc(spkName('b'))}</span> `:''}${x.tag?`<span class="small">[${esc(x.tag)}]</span> `:''}${esc(x.text)}</span><span>${tk?badge(x,tk):''}</span></li>`}).join('')||'<li style="cursor:default"><span></span><span class="small">Nothing here.</span><span></span></li>';
+  if(scroll){const li=$(`#list li[data-j="${i}"]`);li&&li.scrollIntoView({block:'nearest'})}}
+
+function mono(buf){const n=buf.length,c=buf.numberOfChannels,o=new Float32Array(n);for(let ch=0;ch<c;ch++){const d=buf.getChannelData(ch);for(let i=0;i<n;i++)o[i]+=d[i]/c}return o}
+function trim(x,sr){const w=Math.round(sr*.01),th=Math.pow(10,-42/20);const rms=a=>{let t=0,e=Math.min(x.length,a+w);for(let i=a;i<e;i++)t+=x[i]*x[i];return Math.sqrt(t/w)};
+  let s=Math.round(sr*.05),e=x.length;while(s<e&&rms(s)<th)s+=w;while(e>s&&rms(Math.max(0,e-w))<th)e-=w;
+  if(e-s<w*8)return x;const pad=Math.round(sr*.15);return x.subarray(Math.max(0,s-pad),Math.min(x.length,e+pad))}
+function fade(x,sr){const f=Math.min(Math.round(sr*.012),x.length>>1),y=Float32Array.from(x);for(let i=0;i<f;i++){const g=i/f;y[i]*=g;y[y.length-1-i]*=g}return y}
+function wav(x,sr){const b=new ArrayBuffer(44+x.length*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+x.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,x.length*2,true);
+  for(let i=0,o=44;i<x.length;i++,o+=2){const s=Math.max(-1,Math.min(1,x[i]));v.setInt16(o,s<0?s*32768:s*32767,true)}return new Blob([b],{type:'audio/wav'})}
+const srtT=s=>{const ms=Math.round(s*1000),h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,sc=Math.floor(ms/1000)%60;return`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')},${String(ms%1000).padStart(3,'0')}`};
+const fname=()=>(state.title||'voice').replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'_')||'voice';
+
+async function exportAll(){
+  if(rec)return toast('Stop recording first');
+  const L=state.lines,missing=L.map((l,i)=>takes.has(l.id)?0:i+1).filter(Boolean);
+  if(!L.length||missing.length===L.length)return dialog({title:'Nothing to export yet',body:'<p>Record at least one line, then join and export.</p>',actions:[{label:'OK',primary:true}]});
+  if(missing.length){const r=await dialog({title:`${missing.length} line${missing.length>1?'s are':' is'} not recorded`,body:`<p>Line${missing.length>1?'s':''} ${missing.slice(0,25).join(', ')}${missing.length>25?' and more':''} ${missing.length>1?'have':'has'} no take. They'll be left out of the joined file.</p>`,actions:[{label:'Go to first missing',value:'go'},{label:'Export anyway',value:'ok',primary:true}]});
+    if(!r)return;if(r.v==='go')return go(missing[0]-1)}
+  toast('Joining takes…');await ensureStats();computeLevels();const sr=ctx().sampleRate,parts=[];
+  for(const l of L){const t=takes.get(l.id);if(!t)continue;let b=decoded.get(l.id);if(!b){const a=await analyse(t.blob);if(!a)continue;b=a.buf;decoded.set(l.id,b)}
+    let x=mono(b);if(b.sampleRate!==sr){const ratio=b.sampleRate/sr,n=Math.floor(x.length/ratio),y=new Float32Array(n);for(let i=0;i<n;i++)y[i]=x[Math.min(x.length-1,Math.round(i*ratio))];x=y}
+    if(state.trim)x=trim(x,sr);if(state.narr)x=await narrate(Float32Array.from(x),sr,l,t.an);parts.push({x:fade(x,sr),l})}
+  const gapS=l=>Math.round(sr*(l.para?state.pgap:state.gap)/1000);
+  const total=parts.reduce((a,p,i)=>a+p.x.length+(i<parts.length-1?gapS(p.l):0),0)+Math.round(sr*.3);
+  let out,cues=[];const timing=[],S=state.segs||[],useTime=state.fitTime&&S.length&&parts.some(p=>p.l.seg!=null);
+  if(!useTime){out=new Float32Array(total);let o=Math.round(sr*.15);
+    parts.forEach((p,i)=>{out.set(p.x,o);cues.push([o/sr,(o+p.x.length)/sr,p.l.text]);o+=p.x.length+(i<parts.length-1?gapS(p.l):0)})}
+  else{const groups=[];for(const p of parts){const g=groups[groups.length-1];if(g&&g.seg===p.l.seg)g.ps.push(p);else groups.push({seg:p.l.seg,ps:[p]})}
+    const blocks=[];let cursor=0;
+    for(const g of groups){let len=0;g.ps.forEach((p,i)=>{len+=p.x.length+(i<g.ps.length-1?gapS(p.l):0)});
+      let x=new Float32Array(len),o=0;const loc=[];g.ps.forEach((p,i)=>{x.set(p.x,o);loc.push([o,o+p.x.length,p.l.text]);o+=p.x.length+(i<g.ps.length-1?gapS(p.l):0)});
+      const sg=g.seg!=null?S[g.seg]:null,start=sg?Math.max(Math.round(sg.start*sr),cursor):cursor;let tempo=1;
+      if(sg){const room=Math.round((sg.end-sg.start)*sr)-Math.round(sr*.25);
+        if(room>0&&len>room&&g.ps.length>1){const gaps=g.ps.slice(0,-1).map(p=>gapS(p.l)),minG=Math.round(sr*.15),spare=gaps.reduce((a,v)=>a+Math.max(0,v-minG),0),cut=Math.min(spare,len-room);
+          if(cut>0){const k=cut/spare;let o2=0;len=0;loc.length=0;const nx=[];g.ps.forEach((p,i)=>{loc.push([o2,o2+p.x.length,p.l.text]);o2+=p.x.length;if(i<gaps.length)o2+=Math.round(gaps[i]-Math.max(0,gaps[i]-minG)*k)});len=o2;
+            const y=new Float32Array(len);g.ps.forEach((p,i)=>y.set(p.x,loc[i][0]));x=y}}
+        if(room>0&&len>room){tempo=Math.min(1.15,len/room);x=wsola(x,tempo,sr)}}
+      loc.forEach(c=>cues.push([(start+c[0]/tempo)/sr,(start+c[1]/tempo)/sr,c[2]]));blocks.push({start,x});cursor=start+x.length+Math.round(sr*.25);
+      if(sg)timing.push({sg,tempo,late:start/sr-sg.start,over:(start+x.length)/sr-sg.end})}
+    const endT=Math.max(cursor,Math.round(((S[S.length-1]||{}).end||0)*sr));out=new Float32Array(endT+Math.round(sr*.3));for(const b of blocks)out.set(b.x,b.start)}
+  if(state.narr)out=Float32Array.from(await polish(out,sr));
+  if(state.norm)normalize(out);
+  const wBlob=wav(out,sr),wUrl=URL.createObjectURL(wBlob);
+  const srt=cues.map((c,i)=>`${i+1}\n${srtT(c[0])} --> ${srtT(c[1])}\n${c[2]}\n`).join('\n');
+  const sBlob=new Blob(['﻿'+srt],{type:'application/x-subrip'}),sUrl=URL.createObjectURL(sBlob);
+  const done=dialog({wide:true,title:'Your narration is ready',body:`<div class="ex"><p><b>${parts.length}</b> takes joined · <b>${fmt(out.length/sr)}</b> long · WAV, ${sr/1000} kHz mono</p>
+    <audio controls src="${wUrl}"></audio>
+    <div class="dacts" style="justify-content:flex-start;margin-top:0"><a class="btn" href="${wUrl}" download="${esc(fname())}.wav">Download WAV</a><a class="btn sec" href="${sUrl}" download="${esc(fname())}.srt">Download subtitles (.srt)</a></div>
+    <p class="small" style="margin-top:12px">The .srt file is timed to this audio, so you can upload it to YouTube as Telugu captions.${timing.length?' Each scene starts at its timestamp from your script, so the voice lines up with your video.':''}</p>
+    ${timing.length?`<h3 style="font-size:16px;margin:14px 0 6px">Scene timing</h3><div class="rep">${timing.map(t=>{const bad=t.over>.3||t.late>.3;
+      const msg=bad?`${t.late>.3?`starts ${t.late.toFixed(1)}s late because the scene before ran long. `:''}${t.over>.3?`Runs ${t.over.toFixed(1)}s past its scene. `:''}Trim words or read faster.`:t.tempo>1.005?`fitted: sped up ${Math.round((t.tempo-1)*100)}% to fit`:'fits';
+      return`<div class="reprow"><span class="chip ${bad?'c-red':t.tempo>1.005?'c-warn':'c-ok'}">${fmtT(t.sg.start)}–${fmtT(t.sg.end)}</span><span>${esc(t.sg.label||'Scene')} · ${msg}</span></div>`}).join('')}</div>`:''}</div>`,actions:[{label:'Done',primary:true}]});
+  {const files=[new File([wBlob],fname()+'.wav',{type:'audio/wav'}),new File([sBlob],fname()+'.srt',{type:'text/plain'})],acts=$('#dlg .ex .dacts');
+    let ok=false;try{ok=!!(navigator.canShare&&navigator.canShare({files}))}catch(e){}
+    if(ok&&acts){const b=document.createElement('button');b.type='button';b.textContent='Share or save to phone';acts.append(b);
+      b.onclick=async()=>{try{await navigator.share({files,title:state.title||'Voice Takes narration'})}catch(e){if(e.name!=='AbortError')toast("Couldn't open sharing. Use Download WAV instead.")}}}}
+  await done}
+
+async function settings(){
+  let mics=[];try{mics=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput')}catch(e){}
+  const ck=(n,on,lab,hint)=>`<label class="tog"><input type="checkbox" name="${n}"${on?' checked':''}><span>${lab}${hint?`<br><span class="small">${hint}</span>`:''}</span></label>`;
+  const r=await dialog({title:'Settings',body:`<div class="form">
+    <label>Microphone<select name="mic"><option value="">System default</option>${mics.map((m,i)=>`<option value="${esc(m.deviceId)}"${m.deviceId===state.mic?' selected':''}>${esc(m.label||'Microphone '+(i+1))}</option>`).join('')}</select></label>
+    ${ck('countdown',state.countdown,'3-2-1 countdown before recording')}
+    ${ck('handsfree',state.handsfree,'Hands-free','After “Stop and next”, the next line starts recording by itself.')}
+    ${ck('narr',state.narr,'Narration style on export','Shapes each line to its feeling, then adds a warm, even “studio” finish.')}
+    ${ck('fitTime',state.fitTime,'Match the timestamps in my script','When your script has times like (00:40 – 01:05), each scene starts at its time and is fitted into it.')}
+    ${ck('evenPace',state.evenPace,'Even out my pace on export','Lines you read too fast or too slow are brought to the target pace. When scene timing is on, the scenes set the pace instead.')}
+    ${ck('trim',state.trim,'Cut silence at the start and end of each take')}
+    ${ck('norm',state.norm,'Even out the final volume','Raises the whole file so the loudest point sits just under the limit.')}
+    ${ck('clean',state.clean,'Browser noise and echo reduction','Helps in a noisy room. Leave off in a quiet room for a more natural voice.')}
+    <label>Pause between sentences (ms)<input type="number" name="gap" min="0" max="3000" step="50" value="${state.gap}"></label>
+    <label>Pause between paragraphs (ms)<input type="number" name="pgap" min="0" max="5000" step="50" value="${state.pgap}"></label>
+    ${state.speakers.map((sp,i)=>`<label>Voice ${i+1} name<input name="sp${i}n" maxlength="20" value="${esc(sp.name)}" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px"></label>
+    <label>${esc(sp.name)}’s voice style<select name="sp${i}v">${Object.entries(VOICES).map(([k,v])=>`<option value="${k}"${sp.voice===k?' selected':''}>${v.label}</option>`).join('')}</select></label>`).join('')}
+    ${ck('levelMatch',state.levelMatch,'Match loudness between voices','If one of you recorded softer or further from the mic, both are brought to the same level.')}
+    ${ck('quoteLines',state.quoteLines,'Put dialogue in quotes on its own line','So the other voice can say just the quoted words. Applies when you next apply the script.')}
+    <label>Cue text size<input type="range" name="size" min="20" max="44" step="1" value="${state.size}"></label>
+    <label>Target pace for the coach<select name="pace">${[['calm','Calm and slow (4.0–5.2 a second)'],['story','Storytelling (4.8–6.2 a second)'],['normal','Normal talk (5.6–7.0 a second)']].map(([v,t])=>`<option value="${v}"${state.pace===v?' selected':''}>${t}</option>`).join('')}</select></label>
+    ${state.calib?`<p class="small">The coach is using your own pace (${state.calib.toFixed(1)} a second, ±10%) instead of this preset. <button type="button" data-go="uncal">Use the preset</button></p>`:'<p class="small">Tip: record one line exactly how you like it, then press “Use this as my pace”.</p>'}
+    <button type="button" data-go="imp">Import a full recording and split it into lines</button>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%"><button type="button" class="dang" data-go="wipe">Delete all recordings</button></div>`,actions:[{label:'Cancel',value:null},{label:'Save',value:'ok',primary:true}]});
+  if(!r)return;
+  if(r.v==='go:wipe')return wipe();if(r.v==='go:imp'){if(!state.lines.length)return toast('Add your script first');return $('#fileFull').click()}
+  if(r.v==='go:uncal'){state.calib=0;save();render();return settings()}
+  if(r.v!=='ok')return;const f=r.f,micChanged=f.mic!==state.mic||f.clean!==state.clean;
+  Object.assign(state,{mic:f.mic,countdown:f.countdown,handsfree:f.handsfree,trim:f.trim,norm:f.norm,clean:f.clean,gap:Math.max(0,+f.gap||0),pgap:Math.max(0,+f.pgap||0),size:+f.size||28,pace:f.pace||'story',narr:f.narr,evenPace:f.evenPace,fitTime:f.fitTime,levelMatch:f.levelMatch,quoteLines:f.quoteLines});state.speakers.forEach((sp,i)=>{sp.name=(f['sp'+i+'n']||'').trim()||sp.name;sp.voice=f['sp'+i+'v']||sp.voice});save();
+  if(micChanged&&stream&&!rec){stopMic();await ensureMic()}render();toast('Settings saved')}
+
+async function wipe(){const n=takes.size;
+  const r=await dialog({title:`Delete all ${n} recording${n===1?'':'s'}?`,body:'<p>Every take in this project will be removed from this browser. Your script stays. This can’t be undone.</p>',actions:[{label:'Cancel',value:null},{label:'Delete recordings',value:'ok',danger:true}]});
+  if(r&&r.v==='ok'){for(const k of takes.keys())idbDel(k);takes.clear();decoded.clear();render();toast('All recordings deleted')}}
+
+$('#tacts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=state.lines[state.cur];
+  if(b.id==='aFix'){toast('Adjusting speed…');setTimeout(()=>fixOne(l).then(()=>render()),40)}
+  else if(b.id==='aPace'){const t=takes.get(l.id);if(t&&t.an){state.calib=t.an.rate;save();render();toast(`Target pace set to ${t.an.rate.toFixed(1)} a second, from line ${state.cur+1}`)}}
+  else if(b.id==='aNarr')previewNarr();
+  else if(b.id==='aImp')$('#fileLine').click()};
+$('#bFeel').onclick=feelings;$('#bVoices').onclick=assignVoices;
+$('#bSend').onclick=sendTakes;$('#bRecv').onclick=()=>$('#fileTakes').click();$('#bRecv0').onclick=()=>$('#fileTakes').click();
+$('#fileTakes').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)receiveTakes(f)};
+$('#who').onchange=e=>{state.me=e.target.value;if(!mine(state.lines[state.cur])){let j=step(1);if(j<0)j=step(-1);if(j>=0)state.cur=j}save();render(true)};
+$('#fileLine').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||rec)return;const l=state.lines[state.cur];
+  if(!await saveTake(l,f,'Imported audio replaced the take'))return dialog({title:"Couldn't read that file",body:'<p>Use an MP3, WAV, M4A or WebM audio file with your voice in it.</p>',actions:[{label:'OK',primary:true}]});render()};
+$('#fileFull').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFull(f)};
+$('#bCoach').onclick=()=>coachReport();
+$('#bRec').onclick=()=>busy?(cancelCount=true):rec?stopRec(false):startRec();
+$('#bNextRec').onclick=()=>rec?stopRec(true):goStep(1);
+$('#bPlay').onclick=play;$('#bPrev').onclick=()=>goStep(-1);$('#bNext').onclick=()=>goStep(1);
+function goStep(d){const j=step(d);if(j<0)return toast(d>0?'No more lines for this voice':'This is the first line for this voice');go(j)}
+$('#bScript').onclick=editScript;$('#bSet').onclick=settings;$('#bExp').onclick=exportAll;
+$('#filter').onchange=e=>{state.filter=e.target.value;save();render()};
+$('#title').oninput=e=>{state.title=e.target.value;save()};
+$('#list').onclick=e=>{const li=e.target.closest('li[data-j]');li&&go(+li.dataset.j)};
+$('#list').onkeydown=e=>{const li=e.target.closest('li[data-j]');if(li&&e.key==='Enter'){e.preventDefault();e.stopPropagation();go(+li.dataset.j)}};
+$('#bStart').onclick=async()=>{const t=$('#firstScript').value;if(!t.trim()){$('#firstScript').focus();return toast('Paste your script first')}await applyScript(t,state.mode)};
+document.addEventListener('keydown',e=>{if(isOpen()||e.target.closest('input,textarea,select')||!state.lines.length||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.code==='Space'){e.preventDefault();busy?(cancelCount=true):rec?stopRec(false):startRec()}
+  else if(e.key==='Enter'&&!e.target.closest('button,li')){e.preventDefault();rec?stopRec(true):goStep(1)}
+  else if(e.key==='p'||e.key==='P')play();else if(e.key==='ArrowRight')goStep(1);else if(e.key==='ArrowLeft')goStep(-1)});
+addEventListener('beforeunload',e=>{if(rec){e.preventDefault();e.returnValue=''}});
+let installEvt=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('#bInstall').hidden=false});
+addEventListener('appinstalled',()=>{$('#bInstall').hidden=true;toast('Voice Takes is installed')});
+if(isIOS&&!standalone)$('#bInstall').hidden=false;
+$('#bInstall').onclick=async()=>{if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('#bInstall').hidden=true}
+  else dialog({title:'Install on iPhone',body:'<ul><li>Open this page in Safari.</li><li>Tap the Share button at the bottom.</li><li>Choose <b>Add to Home Screen</b>, then tap <b>Add</b>.</li></ul><p class="small">Voice Takes then opens from your home screen like an app.</p>',actions:[{label:'OK',primary:true}]})};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+(async()=>{db=await idbOpen();const all=await idbAll();const ids=new Set(state.lines.map(l=>l.id));
+  for(const[k,v]of all){if(ids.has(k)&&v&&v.blob)takes.set(k,v);else idbDel(k)}
+  if(!state.lines.length&&!state.script){$('#firstScript').value=SAMPLE}
+  render(true)})();
+}
+</script>
+</body>
+</html>

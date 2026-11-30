@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RM Thumbnail Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600&family=Manrope:wght@400;500;700&family=Ramabhadra&family=Baloo+Tammudu+2:wght@800&family=Noto+Sans+Telugu:wght@600;900&family=Anek+Telugu:wght@800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a poster workbench, punchy but tidy
+   IDEA: a film poster pasted up on a board: image, bold Telugu headline, outline
+   PICTURE: the live 1280x720 thumbnail canvas, plus how it reads at feed size
+   COLOUR and TYPE: warm paper / night plum, coral accent (the RM tools family); Unbounded + Manrope, Telugu display fonts on the canvas
+   LAYOUT: canvas on top, controls in grouped cards below; side by side on wide screens */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#130f17);--ink:light-dark(#1a1220,#f2eee8);--mute:light-dark(#5f5765,#aaa2b0);--line:light-dark(#dcd5ca,#30283a);--panel:light-dark(#fffdf9,#1c1622);--acc:#ff6a4d;--on:#1a1220}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,"Noto Sans Telugu",system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px max(4vw,14px);max-width:1280px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px;font:600 17px/1.1 Unbounded,sans-serif;margin-right:auto}
+.pri{min-height:46px;padding:0 20px;border-radius:99px;border:0;background:var(--acc);color:var(--on);font-weight:700;white-space:nowrap}
+.btn{min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);font-weight:700;white-space:nowrap}
+.wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px;max-width:1280px;margin:auto;padding:0 max(4vw,14px) 48px;align-items:start}
+.left{position:sticky;top:12px;display:grid;gap:12px}
+.stage{background:#0c0910;border-radius:18px;padding:8px}
+#cv{display:block;width:100%;height:auto;border-radius:10px;touch-action:none;cursor:grab;background:#222}
+.feed{display:flex;gap:12px;align-items:center;color:var(--mute);font-size:14px}
+#mini{width:168px;height:94.5px;border-radius:8px;flex:none;background:#222}
+.right{display:grid;gap:16px}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:12px}
+h2{font:500 17px/1.2 Unbounded,sans-serif;margin:0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lab{font-weight:700;font-size:15px;min-width:78px}
+input[type=text]{flex:1;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:17px;font-family:"Noto Sans Telugu",Manrope,sans-serif;width:100%}
+input[type=range]{flex:1;height:40px;accent-color:var(--acc)}
+.val{min-width:44px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+select{min-height:44px;font-size:16px;padding:0 10px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);flex:1}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sw button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{color:var(--mute);font-size:14px;margin:0}
+.warn{border-left:4px solid var(--acc);border-radius:0;padding:4px 0 4px 12px;font-size:14px;margin:0}
+.ov{position:fixed;inset:0;background:rgba(10,6,14,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.ov.on{display:flex}
+.dlg{background:var(--panel);border-radius:22px;padding:22px;max-width:440px;width:100%;border-top:6px solid var(--acc)}
+.dlg h3{font:500 18px/1.25 Unbounded,sans-serif;margin:0 0 8px}.dlg p{margin:0 0 16px;color:var(--mute)}
+.da{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.da .p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;display:none;z-index:30}.toast.on{display:block}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.left{top:0;z-index:5;background:var(--bg);padding:6px max(4vw,14px) 10px;margin:0 calc(-1*max(4vw,14px));border-bottom:1.5px solid var(--line)}.feed{display:none}}
+</style>
+<meta name="theme-color" content="#130f17">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RM Tools">
+</head>
+<body>
+<nav class="rm-home" aria-label="RM Creator Tools"><a href="../">&larr; RM Creator Tools</a></nav>
+<style>.rm-home{font:600 13px/1 system-ui,sans-serif;padding:0 14px;height:34px;display:flex;align-items:center;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}.rm-home a{color:inherit;text-decoration:none;opacity:.85;padding:8px 0}.rm-home a:hover{opacity:1;text-decoration:underline}</style>
+
+<header class="bar">
+ <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="24" height="18" rx="4" fill="var(--ink)"/><rect x="6" y="14" width="13" height="5" rx="1.5" fill="var(--acc)"/></svg>RM Thumbnail Maker</div>
+ <button class="btn" id="pick">Background image</button>
+ <button class="pri" id="save">Save JPG</button>
+</header>
+<main class="wrap">
+ <section class="left" aria-label="Thumbnail preview">
+  <div class="stage"><canvas id="cv" width="1280" height="720" aria-label="Thumbnail, drag to move"></canvas></div>
+  <div class="row"><span class="lab" style="min-width:auto">Drag moves</span><div class="seg" id="mode"><button data-v="text">Text</button><button data-v="img">Image</button></div></div>
+  <div class="feed"><canvas id="mini" width="336" height="189"></canvas><span>This is how big it looks in the YouTube feed on a phone. If you can’t read the text here, make it bigger or shorter.</span></div>
+ </section>
+ <section class="right">
+  <div class="card">
+   <h2>Quick styles</h2>
+   <div class="seg" id="presets"><button data-p="horror">Horror</button><button data-p="dev">Devotional</button><button data-p="facts">Facts</button><button data-p="future">Future</button></div>
+  </div>
+  <div class="card">
+   <h2>Text</h2>
+   <input type="text" id="t1" aria-label="Small top line" placeholder="పై చిన్న లైన్">
+   <input type="text" id="t2" aria-label="Big main line" placeholder="పెద్ద హెడ్‌లైన్">
+   <div class="row"><span class="lab">Font</span><select id="font"><option value="Ramabhadra">Ramabhadra</option><option value="Baloo Tammudu 2">Baloo Tammudu</option><option value="Noto Sans Telugu">Noto Sans Telugu</option><option value="Anek Telugu">Anek Telugu</option></select></div>
+   <div class="row"><span class="lab">Top size</span><input type="range" id="s1" min="30" max="120" step="1"><span class="val" id="s1v"></span></div>
+   <div class="row"><span class="lab">Main size</span><input type="range" id="s2" min="50" max="220" step="1"><span class="val" id="s2v"></span></div>
+   <div class="row"><span class="lab">Top color</span><div class="sw" id="c1"></div></div>
+   <div class="row"><span class="lab">Main color</span><div class="sw" id="c2"></div></div>
+   <div class="row"><span class="lab">Main style</span><div class="seg" id="sty"><button data-v="outline">Outline</button><button data-v="box">Color box</button></div></div>
+   <div class="row"><span class="lab">Outline</span><input type="range" id="ol" min="0" max="24" step="1"><span class="val" id="olv"></span></div>
+   <div class="row"><span class="lab">Align</span><div class="seg" id="al"><button data-v="left">Left</button><button data-v="center">Center</button><button data-v="right">Right</button></div></div>
+   <div class="row"><span class="lab">Place</span><div class="seg" id="pos"><button data-v="top">Top</button><button data-v="mid">Middle</button><button data-v="bot">Bottom</button></div></div>
+  </div>
+  <div class="card">
+   <h2>Image</h2>
+   <div class="row"><span class="lab">Zoom</span><input type="range" id="zm" min="100" max="250" step="1"><span class="val" id="zmv"></span></div>
+   <div class="row"><span class="lab">Shade</span><input type="range" id="sh" min="0" max="85" step="1"><span class="val" id="shv"></span></div>
+   <p class="note">Shade darkens the side where your text sits, so letters stand out.</p>
+  </div>
+  <p class="warn">⚠️ Show only what really happens in the video. A thumbnail that misleads viewers breaks YouTube’s rules. Saved files are 1280×720 JPG under 2 MB, the size YouTube accepts.</p>
+ </section>
+</main>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><h3 id="dt"></h3><p id="dp"></p><div class="da"><button class="btn p" id="dok">Got it</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const cv=$('#cv'),g=cv.getContext('2d'),W=1280,H=720;
+const COLS=['#ffd60a','#ffffff','#ff3b30','#ff8c1a','#3de0ff','#7dff6a','#111111'];
+const DEF={t1:'అర్ధరాత్రి 12 తర్వాత...',t2:'తలుపు తీయకండి!',font:'Ramabhadra',s1:62,s2:140,c1:'#ffffff',c2:'#ffd60a',sty:'outline',ol:12,al:'left',tx:.05,ty:.56,zm:100,ix:0,iy:0,sh:55,box:'#ff3b30'};
+let S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem('rmthumb')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('rmthumb',JSON.stringify(S))}catch(e){}};
+let img=null,mode='text',blocks=null;
+const ov=$('#ov');function dlg(t,p){$('#dt').textContent=t;$('#dp').textContent=p;ov.classList.add('on');$('#dok').focus()}
+$('#dok').onclick=()=>ov.classList.remove('on');ov.onclick=e=>{if(e.target===ov)ov.classList.remove('on')};
+let tt;function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)}
+
+function wrap(txt,max){const ws=txt.trim().split(/\s+/).filter(Boolean),out=[];let c='';for(const w of ws){const n=c?c+' '+w:w;if(g.measureText(n).width>max&&c){out.push(c);c=w}else c=n}if(c)out.push(c);return out}
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function draw(){g.clearRect(0,0,W,H);
+ if(img){const sc=Math.max(W/img.width,H/img.height)*S.zm/100,w=img.width*sc,h=img.height*sc,mx=(w-W)/2,my=(h-H)/2;S.ix=Math.max(-mx,Math.min(mx,S.ix));S.iy=Math.max(-my,Math.min(my,S.iy));g.drawImage(img,(W-w)/2+S.ix,(H-h)/2+S.iy,w,h)}
+ else{g.fillStyle='#2a2230';g.fillRect(0,0,W,H);g.fillStyle='#8d8496';g.font='600 34px Manrope, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Tap “Background image” to add your AI picture',W/2,H/2-150)}
+ if(S.sh>0){const a=S.sh/100;let gr;if(S.al==='left')gr=g.createLinearGradient(0,0,W*.75,0);else if(S.al==='right')gr=g.createLinearGradient(W,0,W*.25,0);else gr=g.createLinearGradient(0,S.ty<.4?0:H,0,S.ty<.4?H*.8:H*.2);gr.addColorStop(0,'rgba(0,0,0,'+a+')');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
+ const f=S.font,maxW=W*.9;g.textBaseline='alphabetic';g.lineJoin='round';
+ g.font='900 '+S.s1+'px "'+f+'", "Noto Sans Telugu"';const L1=S.t1.trim()?wrap(S.t1,maxW):[];
+ g.font='900 '+S.s2+'px "'+f+'", "Noto Sans Telugu"';const L2=S.t2.trim()?wrap(S.t2,maxW):[];
+ const lh1=S.s1*1.25,lh2=S.s2*1.15,bh=L1.length*lh1+L2.length*lh2+(L1.length&&L2.length?S.s1*.15:0);
+ let y=Math.max(10,Math.min(H-bh-10,S.ty*H-bh/2));const x0=S.al==='left'?S.tx*W:S.al==='right'?W-S.tx*W:W/2;g.textAlign=S.al;
+ let minX=W,maxX=0;const top=y;
+ const line=(t,size,col,isMain)=>{g.font='900 '+size+'px "'+f+'", "Noto Sans Telugu"';const tw=g.measureText(t).width;const lx=S.al==='left'?x0:S.al==='right'?x0-tw:x0-tw/2;minX=Math.min(minX,lx);maxX=Math.max(maxX,lx+tw);const by=y+size*(isMain?.95:1);
+  if(isMain&&S.sty==='box'){const p=size*.18;g.fillStyle=S.box;rr(lx-p,y+size*.02,tw+p*2,size*1.12,size*.12);g.fill();g.fillStyle=col==='#ff3b30'?'#ffffff':col;g.fillText(t,x0,by)}
+  else{if(S.ol>0){g.lineWidth=S.ol*(isMain?1:.7)*2;g.strokeStyle='#000';g.strokeText(t,x0,by)}g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=size*.12;g.shadowOffsetY=size*.04;g.fillStyle=col;g.fillText(t,x0,by);g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0}};
+ L1.forEach(t=>{line(t,S.s1,S.c1,false);y+=lh1});if(L1.length&&L2.length)y+=S.s1*.15;L2.forEach(t=>{line(t,S.s2,S.c2,true);y+=lh2});
+ blocks={x:minX-20,y:top-20,w:maxX-minX+40,h:bh+40};
+ const m=$('#mini'),mg=m.getContext('2d');mg.clearRect(0,0,m.width,m.height);mg.drawImage(cv,0,0,m.width,m.height)}
+let raf=0;const redraw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
+
+function sync(){['t1','t2'].forEach(k=>{if($('#'+k).value!==S[k])$('#'+k).value=S[k]});$('#font').value=S.font;
+ [['s1','px'],['s2','px'],['ol',''],['zm','%'],['sh','%']].forEach(([k,u])=>{$('#'+k).value=S[k];$('#'+k+'v').textContent=S[k]+u});
+ const sw=(id,key)=>$('#'+id).innerHTML=COLS.map(c=>'<button style="background:'+c+'" data-c="'+c+'" aria-label="Color '+c+'" aria-pressed="'+(S[key]===c)+'"></button>').join('');sw('c1','c1');sw('c2','c2');
+ $$('#sty button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.sty));$$('#al button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.al));
+ $$('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode));$$('#pos button').forEach(b=>b.setAttribute('aria-pressed',false));redraw()}
+['t1','t2'].forEach(k=>$('#'+k).addEventListener('input',e=>{S[k]=e.target.value;save();redraw()}));
+['s1','s2','ol','zm','sh'].forEach(k=>$('#'+k).addEventListener('input',e=>{S[k]=+e.target.value;$('#'+k+'v').textContent=S[k]+(k==='zm'||k==='sh'?'%':k==='ol'?'':'px');save();redraw()}));
+$('#font').onchange=e=>{S.font=e.target.value;save();document.fonts.load('900 80px "'+S.font+'"','తెలుగు').then(redraw,redraw)};
+$('#c1').onclick=e=>{const b=e.target.closest('[data-c]');if(b){S.c1=b.dataset.c;save();sync()}};
+$('#c2').onclick=e=>{const b=e.target.closest('[data-c]');if(b){S.c2=b.dataset.c;save();sync()}};
+const segSet=(id,key)=>$('#'+id).onclick=e=>{const b=e.target.closest('button');if(b){S[key]=b.dataset.v;save();sync()}};segSet('sty','sty');segSet('al','al');
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(b){mode=b.dataset.v;sync()}};
+$('#pos').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.ty={top:.2,mid:.5,bot:.8}[b.dataset.v];save();redraw()};
+const PRE={horror:{font:'Ramabhadra',c1:'#ffffff',c2:'#ff3b30',sty:'outline',ol:14,sh:65,al:'left'},dev:{font:'Baloo Tammudu 2',c1:'#ffffff',c2:'#ffd60a',sty:'outline',ol:12,sh:45,al:'right'},facts:{font:'Anek Telugu',c1:'#ffd60a',c2:'#ffffff',sty:'box',box:'#ff3b30',ol:0,sh:50,al:'left'},future:{font:'Noto Sans Telugu',c1:'#ffffff',c2:'#3de0ff',sty:'outline',ol:10,sh:55,al:'center'}};
+$('#presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;Object.assign(S,PRE[b.dataset.p]);save();document.fonts.load('900 80px "'+S.font+'"','తెలుగు').then(sync,sync)};
+
+$('#pick').onclick=()=>{$('#file').value='';$('#file').click()};
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){dlg('That file isn’t a picture','“'+f.name+'” can’t be used as a background. Pick a JPG, PNG or WEBP image.');return}
+ const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{img=im;S.ix=0;S.iy=0;redraw()};im.onerror=()=>dlg('That picture didn’t open','“'+f.name+'” looks damaged or is in a format this browser can’t read. Try saving it again as JPG.');im.src=u};
+
+let drag=null;const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=pt(e);drag={p,tx:S.tx,ty:S.ty,ix:S.ix,iy:S.iy}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e),dx=p.x-drag.p.x,dy=p.y-drag.p.y;
+ if(mode==='img'){S.ix=drag.ix+dx;S.iy=drag.iy+dy}else{S.ty=Math.max(.05,Math.min(.95,drag.ty+dy/H));if(S.al!=='center')S.tx=Math.max(0,Math.min(.6,drag.tx+(S.al==='left'?dx:-dx)/W))}redraw()});
+cv.addEventListener('pointerup',()=>{if(drag){drag=null;save()}});
+
+const dlP=(async()=>{try{if(!(window.claude&&window.claude.use))return null;return await window.claude.use('downloads')}catch(e){return null}})();
+const toBlob=q=>new Promise(r=>cv.toBlob(r,'image/jpeg',q));
+$('#save').onclick=async()=>{if(!img){dlg('Add a background first','Pick your AI picture with “Background image”, then save.');return}draw();
+ let q=.92,b=await toBlob(q);while(b&&b.size>1.95*1048576&&q>.5){q-=.08;b=await toBlob(q)}if(!b){dlg('The thumbnail couldn’t be made','Your browser stopped the image export. Reload the page and try again.');return}
+ const name='RM-thumb-'+(S.t2||'video').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,30)+'.jpg';const d=await dlP;
+ if(d){try{await d.save({filename:name,data:b});toast('Saved '+(b.size/1048576).toFixed(1)+' MB JPG')}catch(e){if(e&&e.code==='declined')return;dlg('The thumbnail wasn’t saved','Something blocked the save ('+(e&&e.code||'unknown')+'). Open this page in your phone browser and try again.')}return}
+ const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Download started')};
+
+sync();Promise.all(['Ramabhadra','Baloo Tammudu 2','Noto Sans Telugu','Anek Telugu'].map(f=>document.fonts.load('900 80px "'+f+'"','తెలుగు').catch(()=>{}))).then(redraw);
+}
+</script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+</body>
+</html>

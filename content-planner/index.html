@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RM Content Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600&family=Manrope:wght@400;500;700&family=Noto+Sans+Telugu:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a production board, brisk and encouraging
+   IDEA: the channel's wall planner: each week a strip, each upload a card that moves through six stages
+   PICTURE: this week's strip with stage dots on each card and the weekly goal meter
+   COLOUR and TYPE: warm paper / night plum, coral accent (RM tools family); Unbounded + Manrope + Noto Sans Telugu
+   LAYOUT: week navigator and goal meters on top, the week's days below, ideas bank last */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#130f17);--ink:light-dark(#1a1220,#f2eee8);--mute:light-dark(#5f5765,#aaa2b0);--line:light-dark(#dcd5ca,#30283a);--panel:light-dark(#fffdf9,#1c1622);--acc:#ff6a4d;--on:#1a1220;--ok:light-dark(#1d7a4f,#6fdca6);--danger:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,"Noto Sans Telugu",system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px max(4vw,14px);max-width:1100px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px;font:600 17px/1.1 Unbounded,sans-serif;margin-right:auto}
+.pri{min-height:46px;padding:0 20px;border-radius:99px;border:0;background:var(--acc);color:var(--on);font-weight:700;white-space:nowrap}
+.btn{min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);font-weight:700;white-space:nowrap}
+.btn.sm{min-height:40px;font-size:14px;padding:0 12px}
+.ib{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none}.ib svg{width:18px;height:18px}
+main{max-width:1100px;margin:auto;padding:0 max(4vw,14px) 48px;display:grid;gap:22px}
+.wk{display:flex;align-items:center;gap:10px}
+.wk h1{font:600 clamp(22px,4vw,32px)/1.1 Unbounded,sans-serif;margin:0;flex:1;text-wrap:balance}
+.goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.g{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px}
+.g b{display:block;font:600 24px/1.1 Unbounded,sans-serif}.g small{color:var(--mute);font-size:13px}
+.g .m{height:8px;border-radius:99px;background:var(--line);margin-top:8px;overflow:hidden}.g .m i{display:block;height:100%;background:var(--acc)}
+.g.warn b{color:var(--danger)}
+.days{display:grid;gap:10px}
+.day{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-top:1.5px solid var(--line)}
+.day .dn{font-weight:700;line-height:1.2}.day .dn small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.day.today .dn{color:var(--acc)}
+.items{display:grid;gap:8px}
+.add{justify-self:start;min-height:38px;padding:0 12px;border-radius:99px;border:1.5px dashed var(--line);background:transparent;color:var(--mute);font-size:14px;font-weight:700}
+.it{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;display:grid;gap:8px}
+.it.late{border-color:var(--danger)}
+.it .top{display:flex;gap:8px;align-items:flex-start}
+.it .tt{flex:1;font-weight:700;font-family:"Noto Sans Telugu",Manrope,sans-serif;cursor:pointer;line-height:1.4}
+.tag{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;background:var(--bg);color:var(--mute);white-space:nowrap}
+.tag.short{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink)}
+.stg{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dots{display:flex;gap:4px}.dots i{width:18px;height:6px;border-radius:3px;background:var(--line)}.dots i.f{background:var(--acc)}.it.up .dots i.f{background:var(--ok)}
+.stg span{font-size:13px;color:var(--mute);font-weight:700}
+.nx{margin-left:auto;min-height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-size:13px;font-weight:700}
+.it.up .tt{color:var(--mute)}
+h2{font:500 18px/1.2 Unbounded,sans-serif;margin:0 0 10px}
+.note{color:var(--mute);font-size:14px;margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ov{position:fixed;inset:0;background:rgba(10,6,14,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.ov.on{display:flex}
+.dlg{background:var(--panel);border-radius:22px;padding:22px;max-width:460px;width:100%;border-top:6px solid var(--acc);max-height:92vh;overflow:auto}
+.dlg h3{font:500 18px/1.25 Unbounded,sans-serif;margin:0 0 12px}.dlg p{margin:0 0 16px;color:var(--mute)}
+.f{display:grid;gap:6px;margin-bottom:12px}.f label{font-weight:700;font-size:14px}
+.f input,.f select,.f textarea{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;width:100%;font-family:"Noto Sans Telugu",Manrope,sans-serif}
+.f textarea{padding:10px 12px;min-height:70px}
+.err{color:var(--danger);font-size:13px;margin:0;display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-weight:500}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.da{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.da .p{background:var(--ink);color:var(--bg);border-color:var(--ink)}.da .d{color:var(--danger);margin-right:auto}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;display:none;z-index:30;max-width:calc(100% - 32px)}.toast.on{display:block}
+@media(min-width:900px){.days{grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}.day{grid-template-columns:1fr;border-top:0;border:1.5px solid var(--line);border-radius:16px;padding:10px;background:color-mix(in srgb,var(--panel) 50%,transparent);min-height:180px;align-content:start}.it .top{flex-wrap:wrap}.nx{margin-left:0}}
+@media(max-width:480px){.goals{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.g{padding:10px}.g b{font-size:19px}}
+</style>
+<meta name="theme-color" content="#130f17">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RM Tools">
+</head>
+<body>
+<nav class="rm-home" aria-label="RM Creator Tools"><a href="../">&larr; RM Creator Tools</a></nav>
+<style>.rm-home{font:600 13px/1 system-ui,sans-serif;padding:0 14px;height:34px;display:flex;align-items:center;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}.rm-home a{color:inherit;text-decoration:none;opacity:.85;padding:8px 0}.rm-home a:hover{opacity:1;text-decoration:underline}</style>
+
+<header class="bar">
+ <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="4" fill="var(--ink)"/><rect x="3" y="5" width="22" height="6" rx="3" fill="var(--acc)"/><rect x="8" y="15" width="4" height="4" rx="1" fill="var(--bg)"/><rect x="16" y="15" width="4" height="4" rx="1" fill="var(--bg)"/></svg>RM Content Planner</div>
+ <button class="pri" id="addTop">+ Add upload</button>
+</header>
+<main>
+ <section>
+  <div class="wk"><button class="ib" id="prev" aria-label="Previous week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="wkt"></h1><button class="ib" id="next" aria-label="Next week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="row" style="margin-top:8px"><button class="btn sm" id="today">This week</button><span class="note" id="wksub"></span></div>
+ </section>
+ <section class="goals" id="goals"></section>
+ <section class="days" id="days" aria-label="Days of the week"></section>
+ <section>
+  <h2>Ideas bank</h2>
+  <p class="note" style="margin-bottom:10px">Ideas with no date yet. Tap one to give it a day.</p>
+  <div class="items" id="ideas"></div>
+  <button class="add" id="addIdea" style="margin-top:10px">+ Add idea</button>
+ </section>
+ <section>
+  <h2>Settings and backup</h2>
+  <div class="row"><button class="btn sm" id="goalsBtn">Weekly goals</button><button class="btn sm" id="bk">Save backup</button><button class="btn sm" id="rs">Restore backup</button></div>
+  <p class="note" style="margin-top:8px">Your plan lives in this browser. Save a backup to move it to another phone.</p>
+ </section>
+</main>
+<input type="file" id="fR" accept="application/json,.json" hidden>
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><h3 id="dt"></h3><div id="db"></div><div class="da" id="da"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST=['Idea','Script','Voice','Visuals','Edit','Uploaded'],DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let D={items:[],goal:{long:2,short:4}};try{const v=JSON.parse(localStorage.getItem('rmplan')||'null');if(v&&Array.isArray(v.items))D=Object.assign(D,v)}catch(e){}
+const save=()=>{try{localStorage.setItem('rmplan',JSON.stringify(D))}catch(e){dlg('Couldn’t save','This browser’s storage is full or blocked. Save a backup now.')}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const TODAY=iso(new Date());let wk=monday(new Date());
+const ov=$('#ov');function close(){ov.classList.remove('on');$('#db').innerHTML=''}
+function dlg(t,body,acts){$('#dt').textContent=t;const b=$('#db');b.innerHTML='';if(typeof body==='string'){const p=document.createElement('p');p.textContent=body;b.appendChild(p)}else if(body)b.appendChild(body);
+ const da=$('#da');da.innerHTML='';(acts||[{t:'Got it',p:1}]).forEach(a=>{const x=document.createElement('button');x.className='btn'+(a.p?' p':'')+(a.d?' d':'');x.textContent=a.t;x.onclick=()=>{const keep=a.fn?a.fn():false;if(!keep)close()};da.appendChild(x)});ov.classList.add('on');setTimeout(()=>{const f=b.querySelector('input,textarea')||da.querySelector('.p');f&&f.focus()},30)}
+ov.onclick=e=>{if(e.target===ov)close()};document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+let tt;function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)}
+
+function card(it){const late=it.date&&it.date<TODAY&&it.st<5;return '<div class="it'+(it.st===5?' up':'')+(late?' late':'')+'" data-id="'+it.id+'"><div class="top"><span class="tt" data-edit>'+esc(it.title)+'</span><span class="tag'+(it.kind==='short'?' short':'')+'">'+(it.kind==='short'?'Short':'Video')+'</span></div>'
+ +'<div class="stg"><span class="dots" aria-hidden="true">'+ST.map((_,i)=>'<i'+(i<=it.st?' class="f"':'')+'></i>').join('')+'</span><span>'+ST[it.st]+(late?' · late':'')+'</span>'+(it.st<5?'<button class="nx" data-next>Done: '+ST[it.st]+' →</button>':'')+'</div></div>'}
+function render(){const end=new Date(wk);end.setDate(end.getDate()+6);
+ $('#wkt').textContent=wk.getDate()+' '+MN[wk.getMonth()]+' – '+end.getDate()+' '+MN[end.getMonth()];
+ const s=iso(wk),e=iso(end),inWk=D.items.filter(x=>x.date&&x.date>=s&&x.date<=e);
+ const thisWk=s===iso(monday(new Date()));$('#wksub').textContent=(thisWk?'':(s>TODAY?'Coming week · ':'Past week · '))+inWk.length+' upload'+(inWk.length===1?'':'s')+' planned';
+ const L=inWk.filter(x=>x.kind==='long'),Sh=inWk.filter(x=>x.kind==='short'),late=D.items.filter(x=>x.date&&x.date<TODAY&&x.st<5).length;
+ const gm=(n,g)=>'<div class="m"><i style="width:'+Math.min(100,g?n/g*100:0)+'%"></i></div>';
+ $('#goals').innerHTML='<div class="g"><b>'+L.filter(x=>x.st===5).length+' / '+D.goal.long+'</b><small>videos uploaded</small>'+gm(L.filter(x=>x.st===5).length,D.goal.long)+'</div><div class="g"><b>'+Sh.filter(x=>x.st===5).length+' / '+D.goal.short+'</b><small>Shorts uploaded</small>'+gm(Sh.filter(x=>x.st===5).length,D.goal.short)+'</div><div class="g'+(late?' warn':'')+'"><b>'+late+'</b><small>late, all weeks</small></div>';
+ let h='';for(let i=0;i<7;i++){const d=new Date(wk);d.setDate(d.getDate()+i);const k=iso(d),its=D.items.filter(x=>x.date===k).sort((a,b)=>a.kind<b.kind?-1:1);
+  h+='<div class="day'+(k===TODAY?' today':'')+'"><div class="dn">'+DN[i]+'<small>'+d.getDate()+' '+MN[d.getMonth()]+'</small></div><div class="items">'+its.map(card).join('')+'<button class="add" data-add="'+k+'">+ Add</button></div></div>'}
+ $('#days').innerHTML=h;
+ const ideas=D.items.filter(x=>!x.date);$('#ideas').innerHTML=ideas.length?ideas.map(card).join(''):'<p class="note">No ideas saved. Add one whenever a story idea comes to you.</p>'}
+
+function form(it,isNew){const w=document.createElement('div');
+ w.innerHTML='<div class="f"><label for="ft">Title</label><input id="ft" maxlength="120" placeholder="అయ్యప్ప జన్మ రహస్యం"><p class="err" id="fe">Give it a title first.</p></div>'
+ +'<div class="f"><label>Type</label><div class="seg" id="fk"><button data-v="long">Video</button><button data-v="short">Short</button></div></div>'
+ +'<div class="f"><label for="fd">Upload day</label><input type="date" id="fd"><p class="note" style="margin:0">Leave empty to keep it in the ideas bank.</p></div>'
+ +'<div class="f"><label for="fs">Stage</label><select id="fs">'+ST.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select></div>'
+ +'<div class="f"><label for="fn">Notes</label><textarea id="fn" placeholder="Series, Flow prompt ideas, thumbnail idea..."></textarea></div>';
+ let kind=it.kind;const setK=()=>w.querySelectorAll('#fk button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===kind));
+ w.querySelector('#ft').value=it.title;w.querySelector('#fd').value=it.date||'';w.querySelector('#fs').value=it.st;w.querySelector('#fn').value=it.note||'';setK();
+ w.querySelector('#fk').onclick=e=>{const b=e.target.closest('button');if(b){kind=b.dataset.v;setK()}};
+ w.querySelector('#ft').oninput=()=>w.querySelector('#fe').style.display='none';
+ const acts=[{t:'Cancel'},{t:isNew?'Add':'Save',p:1,fn:()=>{const t=w.querySelector('#ft').value.trim();if(!t){w.querySelector('#fe').style.display='block';return true}
+  Object.assign(it,{title:t,kind,date:w.querySelector('#fd').value||'',st:+w.querySelector('#fs').value,note:w.querySelector('#fn').value});if(isNew)D.items.push(it);save();render();toast(isNew?'Added':'Saved')}}];
+ if(!isNew)acts.unshift({t:'Delete',d:1,fn:()=>{setTimeout(()=>dlg('Delete “'+it.title+'”?','It will be removed from your plan. This can’t be undone.',[{t:'Keep it'},{t:'Delete',p:1,fn:()=>{D.items=D.items.filter(x=>x!==it);save();render();toast('Deleted')}}]),30)}});
+ dlg(isNew?'Add an upload':'Edit upload',w,acts)}
+const newIt=date=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'',kind:'long',date:date||'',st:0,note:''});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a){form(newIt(a.dataset.add),true);return}
+ const c=e.target.closest('.it');if(!c)return;const it=D.items.find(x=>x.id===c.dataset.id);if(!it)return;
+ if(e.target.closest('[data-next]')){it.st=Math.min(5,it.st+1);save();render();toast(it.st===5?'Uploaded. Nice work':'Now at: '+ST[it.st])}else if(e.target.closest('[data-edit]'))form(it,false)});
+$('#addTop').onclick=()=>{const d=new Date();form(newIt(iso(wk)<=TODAY&&TODAY<=iso(new Date(wk.getFullYear(),wk.getMonth(),wk.getDate()+6))?TODAY:iso(wk)),true)};
+$('#addIdea').onclick=()=>form(newIt(''),true);
+$('#prev').onclick=()=>{wk.setDate(wk.getDate()-7);render()};$('#next').onclick=()=>{wk.setDate(wk.getDate()+7);render()};$('#today').onclick=()=>{wk=monday(new Date());render()};
+$('#goalsBtn').onclick=()=>{const w=document.createElement('div');w.innerHTML='<div class="f"><label for="gl">Videos per week</label><input type="number" id="gl" min="0" max="14" inputmode="numeric"></div><div class="f"><label for="gs">Shorts per week</label><input type="number" id="gs" min="0" max="30" inputmode="numeric"></div><p class="note">Pick a pace you can keep for months. Regular beats a lot.</p>';
+ w.querySelector('#gl').value=D.goal.long;w.querySelector('#gs').value=D.goal.short;dlg('Weekly goals',w,[{t:'Cancel'},{t:'Save',p:1,fn:()=>{D.goal.long=Math.max(0,Math.min(14,+w.querySelector('#gl').value||0));D.goal.short=Math.max(0,Math.min(30,+w.querySelector('#gs').value||0));save();render()}}])};
+const dlP=(async()=>{try{if(!(window.claude&&window.claude.use))return null;return await window.claude.use('downloads')}catch(e){return null}})();
+$('#bk').onclick=async()=>{const data=JSON.stringify(D,null,1),name='RM-plan-backup-'+TODAY+'.json',d=await dlP;
+ if(d){try{await d.save({filename:name,data});toast('Backup saved')}catch(e){if(e&&e.code!=='declined')dlg('Backup wasn’t saved','Something blocked the save ('+(e&&e.code||'unknown')+'). Open this page in your browser and try again.')}return}
+ const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Backup downloaded')};
+$('#rs').onclick=()=>{$('#fR').value='';$('#fR').click()};
+$('#fR').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!v||!Array.isArray(v.items))throw 0;const have=new Set(D.items.map(x=>x.id));let n=0;v.items.forEach(it=>{if(it&&it.id&&it.title&&!have.has(it.id)){D.items.push(Object.assign(newIt(''),it));n++}});if(v.goal)D.goal=v.goal;save();render();toast(n?n+' uploads restored':'Nothing new in that backup')}
+ catch(err){dlg('That backup didn’t open','“'+f.name+'” isn’t an RM Content Planner backup. Pick the .json file you saved with “Save backup”.')}};
+render();
+}
+</script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+</body>
+</html>
