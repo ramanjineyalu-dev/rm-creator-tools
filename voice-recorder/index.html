@@ -189,7 +189,7 @@ const SAMPLE=`ఆ రాత్రి వర్షం ఆగలేదు. గడ�
 వణుకుతున్న చేతులతో ఆది కాల్ ఎత్తాడు.
 [whisper] అవతల నుంచి ఒక మెల్లని గొంతు వినిపించింది. "ఆది, నన్ను మర్చిపోయావా?"`;
 
-const state={title:'My story narration',script:'',mode:'sentence',gap:300,pgap:800,trim:true,norm:true,countdown:true,handsfree:false,clean:false,size:28,mic:'',lines:[],cur:0,filter:'all',pace:'story',calib:0,narr:true,evenPace:true,groqKey:'',tagMap:{},segs:[],wpm:0,style:'story',styleSet:false,fitTime:true,speakers:[{id:'a',name:'Ram',voice:'warm'},{id:'b',name:'Wife',voice:'clear'}],spkMap:{},me:'all',quoteLines:true,levelMatch:true,denoise:'medium'};
+const state={title:'My story narration',script:'',mode:'sentence',gap:300,pgap:800,trim:true,norm:true,countdown:true,handsfree:false,clean:false,size:28,mic:'',lines:[],cur:0,filter:'all',pace:'story',calib:0,narr:true,evenPace:true,groqKey:'',tagMap:{},segs:[],wpm:0,style:'story',styleSet:false,fitTime:true,speakers:[{id:'a',name:'Ram',voice:'warm'},{id:'b',name:'Wife',voice:'clear'}],spkMap:{},me:'all',quoteLines:true,levelMatch:true,denoise:'medium',autoBass:true};
 const takes=new Map(),decoded=new Map();
 let db=null,stream=null,actx=null,analyser=null,rec=null,recId=null,pendingNext=false,busy=false,recT0=0,tick=0,player=new Audio(),playUrl='';
 
@@ -348,12 +348,12 @@ function voiceStats(buf,text){
   const pauses=[];let run=0;for(let i=a;i<=b;i++){if(!v[i])run++;else{if(run>=25)pauses.push({at:(i-run-a)*hop/sr,len:run*hop/sr});run=0}}
   const span=(b-a+1)*hop/sr,speak=Math.max(.3,span-pauses.reduce((s,p)=>s+p.len,0));
   let es=0,en=0;for(let i=a;i<=b;i++)if(v[i]){es+=f[i]*f[i];en++}
-  const p=pitchTrack(x,sr,v,hop);let pv=0,rise=0;
-  if(p.length>8){const srt=[...p].sort((m,n)=>m-n),med=srt[srt.length>>1],st=p.map(q=>12*Math.log2(q/med)).filter(s=>Math.abs(s)<12);
+  const p=pitchTrack(x,sr,v,hop);let pv=0,rise=0,f0=0;
+  if(p.length>8){const srt=[...p].sort((m,n)=>m-n),med=srt[srt.length>>1];f0=med;const st=p.map(q=>12*Math.log2(q/med)).filter(s=>Math.abs(s)<12);
     if(st.length>8){const mean=st.reduce((s,q)=>s+q,0)/st.length;pv=Math.sqrt(st.reduce((s,q)=>s+(q-mean)**2,0)/st.length);
       const k=Math.max(2,Math.floor(st.length*.15)),tail=st.slice(-k),mid=st.slice(0,st.length-k);rise=tail.reduce((s,q)=>s+q,0)/tail.length-mid.reduce((s,q)=>s+q,0)/mid.length}}
   const sf=[...f].sort((m,n)=>m-n),noiseDb=20*Math.log10((sf[Math.floor(sf.length*.1)]||1e-6)+1e-9);
-  return{rate:syllables(text)/speak,syl:syllables(text),speak,span,pauses,db:10*Math.log10(es/Math.max(1,en)+1e-12),noiseDb,pv,rise,pitched:p.length}}
+  return{rate:syllables(text)/speak,syl:syllables(text),speak,span,pauses,db:10*Math.log10(es/Math.max(1,en)+1e-12),noiseDb,pv,rise,f0,pitched:p.length}}
 
 const BANDS={calm:[4,5.2],story:[4.8,6.2],normal:[5.6,7]};
 const band=()=>state.calib?[state.calib*.9,state.calib*1.1]:(BANDS[state.pace]||BANDS.story);
@@ -480,7 +480,7 @@ async function narrate(x,sr,l,an){
   if(F.lp){const q=oc.createBiquadFilter();q.type='lowpass';q.frequency.value=F.lp;node.connect(q);node=q}
   if(F.hs){const q=oc.createBiquadFilter();q.type='highshelf';q.frequency.value=3500;q.gain.value=F.hs;node.connect(q);node=q}
   const vf=(type,fq,gain)=>{const q=oc.createBiquadFilter();q.type=type;q.frequency.value=fq;if(gain!=null)q.gain.value=gain;node.connect(q);node=q};
-  if(V.hp)vf('highpass',V.hp);if(V.lows)vf('lowshelf',180,V.lows);if(V.pres)vf('peaking',3000,V.pres);if(V.air)vf('highshelf',8000,V.air);if(V.highs)vf('highshelf',5000,V.highs);if(V.g)vf('lowshelf',20000,V.g);
+  {const bf=bassFix[l.spk||'a'];if(bf&&bf.g)vf('lowshelf',bf.fq,bf.g)}if(V.hp)vf('highpass',V.hp);if(V.lows)vf('lowshelf',180,V.lows);if(V.pres)vf('peaking',3000,V.pres);if(V.air)vf('highshelf',8000,V.air);if(V.highs)vf('highshelf',5000,V.highs);if(V.g)vf('lowshelf',20000,V.g);
   const g=oc.createGain();g.gain.value=10**(F.g/20);node.connect(g);g.connect(oc.destination);
   if(F.rev){const c=oc.createConvolver();c.buffer=impulse(oc,1.4);const w=oc.createGain();w.gain.value=F.rev;g.connect(c);c.connect(w);w.connect(oc.destination)}
   s.start();return(await oc.startRendering()).getChannelData(0)}
@@ -523,7 +523,22 @@ async function previewClean(){const l=state.lines[state.cur],t=takes.get(l.id);i
   let b=decoded.get(l.id);if(!b){const a=await analyse(t.blob);if(!a)return;b=a.buf}toast('Removing background noise…');await new Promise(r=>setTimeout(r,30));
   const sr=b.sampleRate,lv=state.denoise&&state.denoise!=='off'?state.denoise:'medium',x=normalize(Float32Array.from(denoise(mono(b),sr,lv)));
   if(playUrl)URL.revokeObjectURL(playUrl);playUrl=URL.createObjectURL(wav(x,sr));player.src=playUrl;player.play().then(render).catch(()=>toast("Couldn't play the preview"))}
-async function previewNarr(){await ensureStats();computeLevels();
+let bassFix={};
+async function computeBass(){bassFix={};if(!state.autoBass)return;
+  const by={};for(const l of state.lines){if(takes.has(l.id))(by[l.spk||'a']=by[l.spk||'a']||[]).push(l)}
+  for(const k in by){const N=2048,K=N/2+1,acc=new Float64Array(K),re=new Float64Array(N),im=new Float64Array(N),w=new Float64Array(N),f0s=[];let frames=0,sr=48000;
+    for(let i=0;i<N;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+    for(const l of by[k].slice(0,15)){const t=takes.get(l.id);let b=decoded.get(l.id);if(!b){const a=await analyse(t.blob);if(!a)continue;b=a.buf;decoded.set(l.id,b)}
+      sr=b.sampleRate;const x=cleaned(l,mono(b),sr),{f,hop}=frameRms(x,sr),v=voicedMask(f);
+      for(let fi=0;fi<v.length;fi+=4){if(!v[fi])continue;const st=fi*hop;if(st+N>x.length)break;for(let i=0;i<N;i++){re[i]=x[st+i]*w[i];im[i]=0}fftC(re,im);for(let q=0;q<K;q++)acc[q]+=re[q]*re[q]+im[q]*im[q];frames++}
+      if(t.an&&t.an.f0)f0s.push(t.an.f0)}
+    if(frames<15)continue;
+    const bandE=(a,b)=>{let e=0;for(let i=Math.round(a*N/sr);i<=Math.round(b*N/sr);i++)e+=acc[i];return e+1e-12};
+    const diff=10*Math.log10(bandE(80,300)/bandE(1000,4000));f0s.sort((a,b)=>a-b);const f0=f0s.length?f0s[f0s.length>>1]:130,target=f0<165?14:10;
+    let g=target-diff>0?Math.min(6,(target-diff)*.8):(diff>target+8?Math.max(-2,(target+8-diff)*.5):0);if(Math.abs(g)<.8)g=0;
+    bassFix[k]={g:Math.round(g*10)/10,fq:Math.round(Math.max(110,Math.min(220,f0*1.4))),diff,f0:Math.round(f0)}}}
+const bassNote=()=>Object.entries(bassFix).map(([k,b])=>`${esc(spkName(k))}: ${b.g>0?`+${b.g} dB bass (voice sounded thin)`:b.g<0?`${b.g} dB bass (voice was boomy)`:'bass already good'}`).join(' · ');
+async function previewNarr(){await ensureStats();computeLevels();await computeBass();
   const l=state.lines[state.cur],t=takes.get(l.id);if(!t)return toast('Record this line first');
   let b=decoded.get(l.id);if(!b){const a=await analyse(t.blob);if(!a)return;b=a.buf}
   toast('Shaping this line…');await new Promise(r=>setTimeout(r,30));const sr=b.sampleRate;let x=cleaned(l,mono(b),sr);if(state.trim)x=trim(x,sr);
@@ -691,7 +706,7 @@ async function exportAll(){
   if(!L.length||missing.length===L.length)return dialog({title:'Nothing to export yet',body:'<p>Record at least one line, then join and export.</p>',actions:[{label:'OK',primary:true}]});
   if(missing.length){const r=await dialog({title:`${missing.length} line${missing.length>1?'s are':' is'} not recorded`,body:`<p>Line${missing.length>1?'s':''} ${missing.slice(0,25).join(', ')}${missing.length>25?' and more':''} ${missing.length>1?'have':'has'} no take. They'll be left out of the joined file.</p>`,actions:[{label:'Go to first missing',value:'go'},{label:'Export anyway',value:'ok',primary:true}]});
     if(!r)return;if(r.v==='go')return go(missing[0]-1)}
-  toast('Joining takes…');await ensureStats();computeLevels();const sr=ctx().sampleRate,parts=[];
+  toast('Joining takes…');await ensureStats();computeLevels();await computeBass();const sr=ctx().sampleRate,parts=[];
   for(const l of L){const t=takes.get(l.id);if(!t)continue;let b=decoded.get(l.id);if(!b){const a=await analyse(t.blob);if(!a)continue;b=a.buf;decoded.set(l.id,b)}
     let x=cleaned(l,mono(b),b.sampleRate);if(b.sampleRate!==sr){const ratio=b.sampleRate/sr,n=Math.floor(x.length/ratio),y=new Float32Array(n);for(let i=0;i<n;i++)y[i]=x[Math.min(x.length-1,Math.round(i*ratio))];x=y}
     if(state.trim)x=trim(x,sr);if(state.narr)x=await narrate(Float32Array.from(x),sr,l,t.an);parts.push({x:fade(x,sr),l})}
@@ -718,7 +733,7 @@ async function exportAll(){
   const wBlob=wav(out,sr),wUrl=URL.createObjectURL(wBlob);
   const srt=cues.map((c,i)=>`${i+1}\n${srtT(c[0])} --> ${srtT(c[1])}\n${c[2]}\n`).join('\n');
   const sBlob=new Blob(['﻿'+srt],{type:'application/x-subrip'}),sUrl=URL.createObjectURL(sBlob);
-  const done=dialog({wide:true,title:'Your narration is ready',body:`<div class="ex"><p><b>${parts.length}</b> takes joined · <b>${fmt(out.length/sr)}</b> long · WAV, ${sr/1000} kHz mono</p>
+  const done=dialog({wide:true,title:'Your narration is ready',body:`<div class="ex"><p><b>${parts.length}</b> takes joined · <b>${fmt(out.length/sr)}</b> long · WAV, ${sr/1000} kHz mono</p>${Object.keys(bassFix).length?`<p class="small">Auto bass: ${bassNote()}</p>`:''}
     <audio controls src="${wUrl}"></audio>
     <div class="dacts" style="justify-content:flex-start;margin-top:0"><a class="btn" href="${wUrl}" download="${esc(fname())}.wav">Download WAV</a><a class="btn sec" href="${sUrl}" download="${esc(fname())}.srt">Download subtitles (.srt)</a></div>
     <p class="small" style="margin-top:12px">The .srt file is timed to this audio, so you can upload it to YouTube as Telugu captions.${timing.length?' Each scene starts at its timestamp from your script, so the voice lines up with your video.':''}</p>
@@ -744,6 +759,7 @@ async function settings(){
     ${ck('trim',state.trim,'Cut silence at the start and end of each take')}
     ${ck('norm',state.norm,'Even out the final volume','Raises the whole file so the loudest point sits just under the limit.')}
     <label>Remove background noise on export<select name="denoise">${[['off','Off'],['low','Low: light hiss only'],['medium','Medium: fan, AC, room hum (recommended)'],['high','High: noisy room, may sound thinner']].map(([v,t])=>`<option value="${v}"${(state.denoise||'off')===v?' selected':''}>${t}</option>`).join('')}</select></label>
+    ${ck('autoBass',state.autoBass,'Auto bass for each voice','Listens to your recordings and adds bass if your voice sounds thin, or trims it if boomy, so it sounds full like a studio narrator.')}
     ${ck('clean',state.clean,'Browser noise and echo reduction','Helps in a noisy room. Leave off in a quiet room for a more natural voice.')}
     <label>Pause between sentences (ms)<input type="number" name="gap" min="0" max="3000" step="50" value="${state.gap}"></label>
     <label>Pause between paragraphs (ms)<input type="number" name="pgap" min="0" max="5000" step="50" value="${state.pgap}"></label>
@@ -760,7 +776,7 @@ async function settings(){
   if(r.v==='go:wipe')return wipe();if(r.v==='go:imp'){if(!state.lines.length)return toast('Add your script first');return $('#fileFull').click()}
   if(r.v==='go:uncal'){state.calib=0;save();render();return settings()}
   if(r.v!=='ok')return;const f=r.f,micChanged=f.mic!==state.mic||f.clean!==state.clean;
-  Object.assign(state,{mic:f.mic,countdown:f.countdown,handsfree:f.handsfree,trim:f.trim,norm:f.norm,clean:f.clean,gap:Math.max(0,+f.gap||0),pgap:Math.max(0,+f.pgap||0),size:+f.size||28,pace:f.pace||'story',narr:f.narr,evenPace:f.evenPace,fitTime:f.fitTime,levelMatch:f.levelMatch,quoteLines:f.quoteLines,denoise:f.denoise||'off'});state.speakers.forEach((sp,i)=>{sp.name=(f['sp'+i+'n']||'').trim()||sp.name;sp.voice=f['sp'+i+'v']||sp.voice});save();
+  Object.assign(state,{mic:f.mic,countdown:f.countdown,handsfree:f.handsfree,trim:f.trim,norm:f.norm,clean:f.clean,gap:Math.max(0,+f.gap||0),pgap:Math.max(0,+f.pgap||0),size:+f.size||28,pace:f.pace||'story',narr:f.narr,evenPace:f.evenPace,fitTime:f.fitTime,levelMatch:f.levelMatch,quoteLines:f.quoteLines,denoise:f.denoise||'off',autoBass:f.autoBass});state.speakers.forEach((sp,i)=>{sp.name=(f['sp'+i+'n']||'').trim()||sp.name;sp.voice=f['sp'+i+'v']||sp.voice});save();
   if(micChanged&&stream&&!rec){stopMic();await ensureMic()}render();toast('Settings saved')}
 
 async function wipe(){const n=takes.size;
