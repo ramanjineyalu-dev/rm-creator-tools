@@ -99,6 +99,8 @@ textarea{width:100%;min-height:260px;border:1px solid var(--line);border-radius:
 .toast{background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
 .toast button{min-height:36px;background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
 .dirs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.dirs .dir{margin:0}.dir.spk-b{background:var(--redbg);color:var(--redink)}
+.listhead{flex-wrap:wrap}.selbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px;border-bottom:1px solid var(--line);background:var(--redbg)}.selbar span{flex:1;font-weight:600;min-width:7em}.selbar button{min-height:40px;font-size:14px}
+#list .ck{width:22px;height:22px;accent-color:var(--red);margin:0}
 .listfoot{display:flex;gap:8px;flex-wrap:wrap;padding:10px;border-top:1px solid var(--line)}.listfoot button{flex:1;min-height:40px;font-size:14px}
 #who{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600;padding:0 8px;max-width:60%}
 #bAuto[aria-pressed=true]{background:var(--redbg);color:var(--redink);border-color:var(--red)}
@@ -168,9 +170,10 @@ textarea{width:100%;min-height:260px;border:1px solid var(--line);border-radius:
     </section>
 
     <section class="listwrap">
-      <div class="listhead"><select id="who" aria-label="Who is recording"></select>
+      <div class="listhead"><select id="who" aria-label="Who is recording"></select><button id="bSel" style="min-height:40px;padding:0 12px">Select</button>
         <select id="filter" aria-label="Show lines"><option value="all">All lines</option><option value="todo">Not recorded</option><option value="warn">Needs a check</option></select>
       </div>
+      <div class="selbar" id="selbar" hidden><span id="selN">0 selected</span><button id="selAll">All recorded</button><button id="selDl" class="pri">Download selected</button><button id="selX">Cancel</button></div>
       <ol id="list"></ol>
       <div class="listfoot"><button id="bSend">Send my takes</button><button id="bRecv">Add takes from a file</button><input type="file" id="fileTakes" accept=".json,application/json" hidden></div>
     </section>
@@ -701,10 +704,10 @@ function render(scroll){
   const c=coach(l,t);
   $('#take').innerHTML=live?(state.auto?`<div style="width:100%"><span class="chip c-red">Auto · read the line, then pause ${state.autoGap} s</span><div class="abar" id="abar"><i></i></div></div>`:'<span class="chip c-red">Recording — read the line, then stop</span>'):t?`${badge(l,t)}<span>Take saved · ${fmt(t.dur)}</span>`:'<span>Not recorded yet</span>';
   $('#tips').innerHTML=live||!t?'':c.tips.map(x=>`<li class="w${x.w}">${esc(x.m)}</li>`).join('');
-  $('#tacts').innerHTML=live?'':`${c.fast||c.slow?'<button id="aFix">Fix speed</button>':''}${t?'<button id="aClean">Hear without noise</button><button id="aNarr">Hear narration style</button>':''}${t&&t.an?'<button id="aPace">Use this as my pace</button>':''}<button id="aImp">Import audio for this line</button>`;
+  $('#tacts').innerHTML=live?'':`${c.fast||c.slow?'<button id="aFix">Fix speed</button>':''}${t?'<button id="aDl">Download this line</button><button id="aClean">Hear without noise</button><button id="aNarr">Hear narration style</button>':''}${t&&t.an?'<button id="aPace">Use this as my pace</button>':''}<button id="aImp">Import audio for this line</button>`;
   $('#filter').value=state.filter;
   $('#list').innerHTML=L.map((x,j)=>{const tk=takes.get(x.id);if(!mine(x))return'';if(state.filter==='todo'&&tk)return'';if(state.filter==='warn'&&!needsCheck(x,tk))return'';
-    return`<li tabindex="0" data-j="${j}" class="${j===i?'on ':''}${tk?'done':''}"><span class="n">${j+1}</span><span>${x.spk==='b'?`<span class="chip c-red" style="font-size:11px;padding:0 8px">${esc(spkName('b'))}</span> `:''}${x.tag?`<span class="small">[${esc(x.tag)}]</span> `:''}${esc(x.text)}</span><span>${tk?badge(x,tk):''}</span></li>`}).join('')||'<li style="cursor:default"><span></span><span class="small">Nothing here.</span><span></span></li>';
+    return`<li tabindex="0" data-j="${j}" class="${j===i?'on ':''}${tk?'done':''}"><span class="n">${selMode?`<input type="checkbox" class="ck" aria-label="Select line ${j+1}"${selSet.has(x.id)?' checked':''}${tk?'':' disabled'}>`:j+1}</span><span>${x.spk==='b'?`<span class="chip c-red" style="font-size:11px;padding:0 8px">${esc(spkName('b'))}</span> `:''}${x.tag?`<span class="small">[${esc(x.tag)}]</span> `:''}${esc(x.text)}</span><span>${tk?badge(x,tk):''}</span></li>`}).join('')||'<li style="cursor:default"><span></span><span class="small">Nothing here.</span><span></span></li>';
   if(scroll){const li=$(`#list li[data-j="${i}"]`);li&&li.scrollIntoView({block:'nearest'})}}
 
 function mono(buf){const n=buf.length,c=buf.numberOfChannels,o=new Float32Array(n);for(let ch=0;ch<c;ch++){const d=buf.getChannelData(ch);for(let i=0;i<n;i++)o[i]+=d[i]/c}return o}
@@ -718,9 +721,11 @@ function wav(x,sr){const b=new ArrayBuffer(44+x.length*2),v=new DataView(b),w=(o
 const srtT=s=>{const ms=Math.round(s*1000),h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,sc=Math.floor(ms/1000)%60;return`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')},${String(ms%1000).padStart(3,'0')}`};
 const fname=()=>(state.title||'voice').replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'_')||'voice';
 
-async function exportAll(){
+async function exportAll(only){only=Array.isArray(only)?only:null;
   if(rec)return toast('Stop recording first');
-  const L=state.lines,missing=L.map((l,i)=>takes.has(l.id)?0:i+1).filter(Boolean);
+  const L=only?state.lines.filter(l=>only.includes(l.id)&&takes.has(l.id)):state.lines,missing=only?[]:L.map((l,i)=>takes.has(l.id)?0:i+1).filter(Boolean);
+  if(only&&!L.length)return toast('Pick at least one recorded line');
+  const idx1=only&&only.length===1?state.lines.findIndex(l=>l.id===only[0])+1:0,outName=only?fname()+(idx1?'_line'+idx1:'_'+L.length+'_lines'):fname();
   if(!L.length||missing.length===L.length)return dialog({title:'Nothing to export yet',body:'<p>Record at least one line, then join and export.</p>',actions:[{label:'OK',primary:true}]});
   if(missing.length){const r=await dialog({title:`${missing.length} line${missing.length>1?'s are':' is'} not recorded`,body:`<p>Line${missing.length>1?'s':''} ${missing.slice(0,25).join(', ')}${missing.length>25?' and more':''} ${missing.length>1?'have':'has'} no take. They'll be left out of the joined file.</p>`,actions:[{label:'Go to first missing',value:'go'},{label:'Export anyway',value:'ok',primary:true}]});
     if(!r)return;if(r.v==='go')return go(missing[0]-1)}
@@ -730,7 +735,7 @@ async function exportAll(){
     if(state.trim)x=trim(x,sr);if(state.narr)x=await narrate(Float32Array.from(x),sr,l,t.an);parts.push({x:fade(x,sr),l})}
   const gapS=l=>Math.round(sr*(l.para?state.pgap:state.gap)/1000);
   const total=parts.reduce((a,p,i)=>a+p.x.length+(i<parts.length-1?gapS(p.l):0),0)+Math.round(sr*.3);
-  let out,cues=[];const timing=[],S=state.segs||[],useTime=state.fitTime&&S.length&&parts.some(p=>p.l.seg!=null);
+  let out,cues=[];const timing=[],S=state.segs||[],useTime=!only&&state.fitTime&&S.length&&parts.some(p=>p.l.seg!=null);
   if(!useTime){out=new Float32Array(total);let o=Math.round(sr*.15);
     parts.forEach((p,i)=>{out.set(p.x,o);cues.push([o/sr,(o+p.x.length)/sr,p.l.text]);o+=p.x.length+(i<parts.length-1?gapS(p.l):0)})}
   else{const groups=[];for(const p of parts){const g=groups[groups.length-1];if(g&&g.seg===p.l.seg)g.ps.push(p);else groups.push({seg:p.l.seg,ps:[p]})}
@@ -751,14 +756,14 @@ async function exportAll(){
   const wBlob=wav(out,sr),wUrl=URL.createObjectURL(wBlob);
   const srt=cues.map((c,i)=>`${i+1}\n${srtT(c[0])} --> ${srtT(c[1])}\n${c[2]}\n`).join('\n');
   const sBlob=new Blob(['﻿'+srt],{type:'application/x-subrip'}),sUrl=URL.createObjectURL(sBlob);
-  const done=dialog({wide:true,title:'Your narration is ready',body:`<div class="ex"><p><b>${parts.length}</b> takes joined · <b>${fmt(out.length/sr)}</b> long · WAV, ${sr/1000} kHz mono</p>${Object.keys(bassFix).length?`<p class="small">Auto bass: ${bassNote()}</p>`:''}
+  const done=dialog({wide:true,title:idx1?`Line ${idx1} is ready`:only?`${L.length} lines are ready`:'Your narration is ready',body:`<div class="ex"><p><b>${parts.length}</b> takes joined · <b>${fmt(out.length/sr)}</b> long · WAV, ${sr/1000} kHz mono</p>${Object.keys(bassFix).length?`<p class="small">Auto bass: ${bassNote()}</p>`:''}
     <audio controls src="${wUrl}"></audio>
-    <div class="dacts" style="justify-content:flex-start;margin-top:0"><a class="btn" href="${wUrl}" download="${esc(fname())}.wav">Download WAV</a><a class="btn sec" href="${sUrl}" download="${esc(fname())}.srt">Download subtitles (.srt)</a></div>
+    <div class="dacts" style="justify-content:flex-start;margin-top:0"><a class="btn" href="${wUrl}" download="${esc(outName)}.wav">Download WAV</a><a class="btn sec" href="${sUrl}" download="${esc(outName)}.srt">Download subtitles (.srt)</a></div>
     <p class="small" style="margin-top:12px">The .srt file is timed to this audio, so you can upload it to YouTube as Telugu captions.${timing.length?' Each scene starts at its timestamp from your script, so the voice lines up with your video.':''}</p>
     ${timing.length?`<h3 style="font-size:16px;margin:14px 0 6px">Scene timing</h3><div class="rep">${timing.map(t=>{const bad=t.over>.3||t.late>.3;
       const msg=bad?`${t.late>.3?`starts ${t.late.toFixed(1)}s late because the scene before ran long. `:''}${t.over>.3?`Runs ${t.over.toFixed(1)}s past its scene. `:''}Trim words or read faster.`:t.tempo>1.005?`fitted: sped up ${Math.round((t.tempo-1)*100)}% to fit`:'fits';
       return`<div class="reprow"><span class="chip ${bad?'c-red':t.tempo>1.005?'c-warn':'c-ok'}">${fmtT(t.sg.start)}–${fmtT(t.sg.end)}</span><span>${esc(t.sg.label||'Scene')} · ${msg}</span></div>`}).join('')}</div>`:''}</div>`,actions:[{label:'Done',primary:true}]});
-  {const files=[new File([wBlob],fname()+'.wav',{type:'audio/wav'}),new File([sBlob],fname()+'.srt',{type:'text/plain'})],acts=$('#dlg .ex .dacts');
+  {const files=[new File([wBlob],outName+'.wav',{type:'audio/wav'}),new File([sBlob],outName+'.srt',{type:'text/plain'})],acts=$('#dlg .ex .dacts');
     let ok=false;try{ok=!!(navigator.canShare&&navigator.canShare({files}))}catch(e){}
     if(ok&&acts){const b=document.createElement('button');b.type='button';b.textContent='Share or save to phone';acts.append(b);
       b.onclick=async()=>{try{await navigator.share({files,title:state.title||'Voice Takes narration'})}catch(e){if(e.name!=='AbortError')toast("Couldn't open sharing. Use Download WAV instead.")}}}}
@@ -807,6 +812,7 @@ $('#tacts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=
   else if(b.id==='aPace'){const t=takes.get(l.id);if(t&&t.an){state.calib=t.an.rate;save();render();toast(`Target pace set to ${t.an.rate.toFixed(1)} a second, from line ${state.cur+1}`)}}
   else if(b.id==='aNarr')previewNarr();
   else if(b.id==='aClean')previewClean();
+  else if(b.id==='aDl')exportAll([l.id]);
   else if(b.id==='aImp')$('#fileLine').click()};
 $('#bFeel').onclick=feelings;$('#bAuto').onclick=()=>setAuto(!state.auto);{const b=$('#bAuto');b.setAttribute('aria-pressed',state.auto);b.textContent='Auto next line: '+(state.auto?'On':'Off')}$('#bVoices').onclick=assignVoices;
 $('#bSend').onclick=sendTakes;$('#bRecv').onclick=()=>$('#fileTakes').click();$('#bRecv0').onclick=()=>$('#fileTakes').click();
@@ -823,7 +829,14 @@ function goStep(d){const j=step(d);if(j<0)return toast(d>0?'No more lines for th
 $('#bScript').onclick=editScript;$('#bSet').onclick=settings;$('#bExp').onclick=exportAll;
 $('#filter').onchange=e=>{state.filter=e.target.value;save();render()};
 $('#title').oninput=e=>{state.title=e.target.value;save()};
-$('#list').onclick=e=>{const li=e.target.closest('li[data-j]');li&&go(+li.dataset.j)};
+let selMode=false;const selSet=new Set();
+function selUI(){$('#selbar').hidden=!selMode;$('#bSel').textContent=selMode?'Done':'Select';$('#selN').textContent=selSet.size+' selected';render()}
+$('#bSel').onclick=()=>{if(rec)return toast('Stop recording first');selMode=!selMode;if(!selMode)selSet.clear();else toast('Tick the recorded lines you want, then Download selected');selUI()};
+$('#selX').onclick=()=>{selMode=false;selSet.clear();selUI()};
+$('#selAll').onclick=()=>{state.lines.forEach(l=>{if(takes.has(l.id)&&mine(l))selSet.add(l.id)});selUI()};
+$('#selDl').onclick=()=>{if(!selSet.size)return toast('Tick at least one recorded line');exportAll(state.lines.filter(l=>selSet.has(l.id)).map(l=>l.id))};
+$('#list').onclick=e=>{const li=e.target.closest('li[data-j]');if(!li)return;const l=state.lines[+li.dataset.j];
+  if(selMode){if(!takes.has(l.id))return toast('Record this line first');selSet.has(l.id)?selSet.delete(l.id):selSet.add(l.id);selUI();return}go(+li.dataset.j)};
 $('#list').onkeydown=e=>{const li=e.target.closest('li[data-j]');if(li&&e.key==='Enter'){e.preventDefault();e.stopPropagation();go(+li.dataset.j)}};
 $('#bStart').onclick=async()=>{const t=$('#firstScript').value;if(!t.trim()){$('#firstScript').focus();return toast('Paste your script first')}await applyScript(t,state.mode)};
 document.addEventListener('keydown',e=>{if(isOpen()||e.target.closest('input,textarea,select')||!state.lines.length||e.ctrlKey||e.metaKey||e.altKey)return;

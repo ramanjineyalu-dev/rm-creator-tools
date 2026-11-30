@@ -1,5 +1,5 @@
 // Voice Takes service worker: keeps the app working offline, refreshes itself in the background.
-const CACHE = 'voicetakes-v9';
+const CACHE = 'voicetakes-v10';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
