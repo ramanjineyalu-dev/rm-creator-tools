@@ -189,7 +189,7 @@ const SAMPLE=`ఆ రాత్రి వర్షం ఆగలేదు. గడ�
 వణుకుతున్న చేతులతో ఆది కాల్ ఎత్తాడు.
 [whisper] అవతల నుంచి ఒక మెల్లని గొంతు వినిపించింది. "ఆది, నన్ను మర్చిపోయావా?"`;
 
-const state={title:'My story narration',script:'',mode:'sentence',gap:300,pgap:800,trim:true,norm:true,countdown:true,handsfree:false,clean:false,size:28,mic:'',lines:[],cur:0,filter:'all',pace:'story',calib:0,narr:true,evenPace:true,groqKey:'',tagMap:{},segs:[],wpm:0,style:'story',styleSet:false,fitTime:true,speakers:[{id:'a',name:'Ram',voice:'warm'},{id:'b',name:'Wife',voice:'clear'}],spkMap:{},me:'all',quoteLines:true,levelMatch:true};
+const state={title:'My story narration',script:'',mode:'sentence',gap:300,pgap:800,trim:true,norm:true,countdown:true,handsfree:false,clean:false,size:28,mic:'',lines:[],cur:0,filter:'all',pace:'story',calib:0,narr:true,evenPace:true,groqKey:'',tagMap:{},segs:[],wpm:0,style:'story',styleSet:false,fitTime:true,speakers:[{id:'a',name:'Ram',voice:'warm'},{id:'b',name:'Wife',voice:'clear'}],spkMap:{},me:'all',quoteLines:true,levelMatch:true,denoise:'medium'};
 const takes=new Map(),decoded=new Map();
 let db=null,stream=null,actx=null,analyser=null,rec=null,recId=null,pendingNext=false,busy=false,recT0=0,tick=0,player=new Audio(),playUrl='';
 
@@ -352,7 +352,8 @@ function voiceStats(buf,text){
   if(p.length>8){const srt=[...p].sort((m,n)=>m-n),med=srt[srt.length>>1],st=p.map(q=>12*Math.log2(q/med)).filter(s=>Math.abs(s)<12);
     if(st.length>8){const mean=st.reduce((s,q)=>s+q,0)/st.length;pv=Math.sqrt(st.reduce((s,q)=>s+(q-mean)**2,0)/st.length);
       const k=Math.max(2,Math.floor(st.length*.15)),tail=st.slice(-k),mid=st.slice(0,st.length-k);rise=tail.reduce((s,q)=>s+q,0)/tail.length-mid.reduce((s,q)=>s+q,0)/mid.length}}
-  return{rate:syllables(text)/speak,syl:syllables(text),speak,span,pauses,db:10*Math.log10(es/Math.max(1,en)+1e-12),pv,rise,pitched:p.length}}
+  const sf=[...f].sort((m,n)=>m-n),noiseDb=20*Math.log10((sf[Math.floor(sf.length*.1)]||1e-6)+1e-9);
+  return{rate:syllables(text)/speak,syl:syllables(text),speak,span,pauses,db:10*Math.log10(es/Math.max(1,en)+1e-12),noiseDb,pv,rise,pitched:p.length}}
 
 const BANDS={calm:[4,5.2],story:[4.8,6.2],normal:[5.6,7]};
 const band=()=>state.calib?[state.calib*.9,state.calib*1.1]:(BANDS[state.pace]||BANDS.story);
@@ -379,6 +380,7 @@ function coach(l,t){
     if(SOFT.test(tag)&&an.db>mdb-2)tips.push({w:1,m:`Marked [${tag}], but it's as loud as your normal lines. Bring your voice down.`});
     if(LOUD.test(tag)&&an.db<mdb+1.5)tips.push({w:1,m:`Marked [${tag}], but it sounds like your normal lines. Give it more energy.`});
     if(/sad|slow|scared|chant/.test(tag)&&pc.ok&&pc.val>(lo+hi)/2)tips.push({w:1,m:`[${tag}] lines land better a little slower.`})}
+  if(an.noiseDb!=null&&an.db-an.noiseDb<22)tips.push({w:1,m:`Background noise is high (only ${Math.round(an.db-an.noiseDb)} dB below your voice). Noise removal cleans it on export, but a quieter spot (fan off, door closed) sounds best.`});
   if(t.peak>=.99)tips.push({w:2,m:'Peaks hit the limit (clipping). Retake a little softer or further from the mic.'});
   else if(t.peak<.08)tips.push({w:1,m:'Very quiet. Move closer to the mic and retake.'});
   if(tips.every(x=>!x.w))tips.push({w:0,m:'Clean take. Pace, pauses and expression look good.'});
@@ -494,10 +496,37 @@ function normalize(x){let pk=0;for(const v of x){const a=Math.abs(v);if(a>pk)pk=
 function computeLevels(){levelGain={};const by={};for(const l of state.lines){const t=takes.get(l.id);if(t&&t.an)(by[l.spk||'a']=by[l.spk||'a']||[]).push(t.an.db)}
   const med=a=>{a=[...a].sort((m,n)=>m-n);return a[a.length>>1]},ks=Object.keys(by);if(ks.length<2)return;const all=med(ks.map(k=>med(by[k])));
   for(const k of ks)levelGain[k]=Math.max(-9,Math.min(9,all-med(by[k])))}
+function fftC(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<h;k++){const p=i+k,q=p+h,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}}
+const NR={low:{a:1.3,fl:.3},medium:{a:2,fl:.14},high:{a:3,fl:.06}};
+function denoise(x,sr,level){
+  const P=NR[level];if(!P||x.length<sr*.3)return x;
+  const N=sr>32000?2048:1024,H=N>>2,K=(N>>1)+1,win=new Float64Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+  const pad=new Float32Array(x.length+2*N);pad.set(x,N);const starts=[];for(let s=0;s+N<=pad.length;s+=H)starts.push(s);
+  const re=new Float64Array(N),im=new Float64Array(N),mags=new Array(starts.length),eng=new Float64Array(starts.length);
+  starts.forEach((s,f)=>{for(let i=0;i<N;i++){re[i]=pad[s+i]*win[i];im[i]=0}fftC(re,im);const m=new Float32Array(K);let e=0;for(let k=0;k<K;k++){m[k]=Math.hypot(re[k],im[k]);e+=m[k]*m[k]}mags[f]=m;eng[f]=e});
+  const order=[...eng.keys()].sort((a,b)=>eng[a]-eng[b]),take=order.slice(0,Math.max(3,Math.floor(order.length*.15))),noise=new Float64Array(K);
+  for(const f of take)for(let k=0;k<K;k++)noise[k]+=mags[f][k]/take.length;
+  const out=new Float64Array(pad.length),prev=new Float64Array(K).fill(1),g=new Float64Array(K);
+  starts.forEach((s,f)=>{for(let i=0;i<N;i++){re[i]=pad[s+i]*win[i];im[i]=0}fftC(re,im);const m=mags[f];
+    for(let k=0;k<K;k++){let v=1-P.a*noise[k]/(m[k]+1e-9);v=Math.max(P.fl,v);v=Math.max(v,prev[k]*.55);g[k]=v;prev[k]=v}
+    for(let k=1;k<K-1;k++)g[k]=(g[k-1]+2*g[k]+g[k+1])/4;
+    for(let k=0;k<K;k++){re[k]*=g[k];im[k]*=g[k];if(k>0&&k<K-1){re[N-k]=re[k];im[N-k]=-im[k]}}
+    for(let i=0;i<N;i++)im[i]=-im[i];fftC(re,im);for(let i=0;i<N;i++)out[s+i]+=re[i]/N*win[i]/1.5});
+  const y=new Float32Array(x.length);for(let i=0;i<x.length;i++)y[i]=out[i+N];
+  const hp=Math.exp(-2*Math.PI*80/sr);let px=0,py=0;for(let i=0;i<y.length;i++){const v=hp*(py+y[i]-px);px=y[i];py=v;y[i]=v}
+  return y}
+const cleanCache=new Map();
+function cleaned(l,x,sr){if(!state.denoise||state.denoise==='off')return x;const t=takes.get(l.id),key=l.id+'|'+state.denoise+'|'+sr+'|'+(t?t.dur:0);
+  if(cleanCache.has(key))return cleanCache.get(key);const y=denoise(x,sr,state.denoise);cleanCache.set(key,y);return y}
+async function previewClean(){const l=state.lines[state.cur],t=takes.get(l.id);if(!t)return toast('Record this line first');
+  let b=decoded.get(l.id);if(!b){const a=await analyse(t.blob);if(!a)return;b=a.buf}toast('Removing background noise…');await new Promise(r=>setTimeout(r,30));
+  const sr=b.sampleRate,lv=state.denoise&&state.denoise!=='off'?state.denoise:'medium',x=normalize(Float32Array.from(denoise(mono(b),sr,lv)));
+  if(playUrl)URL.revokeObjectURL(playUrl);playUrl=URL.createObjectURL(wav(x,sr));player.src=playUrl;player.play().then(render).catch(()=>toast("Couldn't play the preview"))}
 async function previewNarr(){await ensureStats();computeLevels();
   const l=state.lines[state.cur],t=takes.get(l.id);if(!t)return toast('Record this line first');
   let b=decoded.get(l.id);if(!b){const a=await analyse(t.blob);if(!a)return;b=a.buf}
-  toast('Shaping this line…');const sr=b.sampleRate;let x=mono(b);if(state.trim)x=trim(x,sr);
+  toast('Shaping this line…');await new Promise(r=>setTimeout(r,30));const sr=b.sampleRate;let x=cleaned(l,mono(b),sr);if(state.trim)x=trim(x,sr);
   x=normalize(await polish(await narrate(Float32Array.from(x),sr,l,t.an),sr));
   if(playUrl)URL.revokeObjectURL(playUrl);playUrl=URL.createObjectURL(wav(x,sr));player.src=playUrl;player.play().then(render).catch(()=>toast("Couldn't play the preview"))}
 
@@ -518,12 +547,27 @@ async function groqTags(key){
 
 async function feelings(){
   if(!state.lines.length)return toast('Add your script first');
+  const P=split(state.script||'',state.mode),src=new Map();P.forEach(x=>{if(!src.has(x.text))src.set(x.text,x.tag||'')});
+  const scripted=[...src.values()].filter(Boolean).length;
+  if(!scripted)return suggestFeelings();
+  const tm=state.tagMap||(state.tagMap={}),cnt={};let n=0,recd=0;
+  state.lines.forEach(l=>{const t=src.has(l.text)?src.get(l.text):'';l.tag=t;delete tm[l.text];if(t){n++;cnt[t]=(cnt[t]||0)+1}if(takes.has(l.id))recd++});
+  state.narr=true;save();render(true);
+  const chips=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="chip c-ok" style="margin:0 6px 6px 0">${esc(k)}${FEEL_TE[feelOf(k)]&&feelOf(k)!=='none'?' · '+FEEL_TE[feelOf(k)]:''} × ${v}</span>`).join('');
+  const r=await dialog({title:'Feelings applied from your script',body:`<p><b>${n}</b> of ${state.lines.length} lines now use the feeling written in your script. The other lines stay as normal narration.</p>
+    <div style="display:flex;flex-wrap:wrap">${chips}</div>
+    <p>${recd?`<b>${recd}</b> recorded line${recd===1?' is':'s are'} shaped to these feelings when you press <b>Join and export</b>.`:'Record your lines, then press <b>Join and export</b>. Each take is shaped to its feeling.'} To listen to one line first, open it and press <b>Hear narration style</b>.</p>
+    <p class="small">Narration style is switched on. To change a feeling, edit the [tag] in the script or use Suggest other feelings.</p>`,
+    actions:[{label:'Suggest other feelings',value:'suggest'},{label:'OK',value:'ok',primary:true}]});
+  if(r&&r.v==='suggest')suggestFeelings()}
+async function suggestFeelings(){
+  if(!state.lines.length)return toast('Add your script first');
   const r=await dialog({title:'Add feelings to your script',body:`<p>Each sentence gets a feeling. When narration style is on, your own recording of that sentence is shaped to match it. Sad lines get slower and lower, scared lines get a shaky voice, and mystery lines get an echo. You can change any of them before applying.</p>
     <div class="form"><label>Story type<select name="style"><option value="devotional"${state.style==='devotional'?' selected':''}>Devotional / mythology (భక్తి కథ)</option><option value="story"${state.style!=='devotional'?' selected':''}>Story, suspense or horror</option></select></label><label>How to choose<select name="how"><option value="kw">Quick: by keywords in the script (no AI)</option><option value="groq"${state.groqKey?' selected':''}>Smart: Groq reads the story (your API key)</option></select></label>
     <label>Groq API key (only for Smart)<input type="password" name="key" autocomplete="off" placeholder="gsk_…" value="${esc(state.groqKey)}" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px"></label>
     <p class="small">Smart mode sends only your script text to Groq. Your voice never leaves this browser. The key is saved in this browser only.</p></div>`,actions:[{label:'Cancel',value:null},{label:'Suggest feelings',value:'ok',primary:true}]});
   if(!r||r.v!=='ok')return;state.style=r.f.style;state.styleSet=true;save();let tags,src='keywords';
-  if(r.f.how==='groq'){const key=r.f.key.trim();if(!key){toast('Paste your Groq key first');return feelings()}state.groqKey=key;save();toast('Groq is reading your script…');
+  if(r.f.how==='groq'){const key=r.f.key.trim();if(!key){toast('Paste your Groq key first');return suggestFeelings()}state.groqKey=key;save();toast('Groq is reading your script…');
     try{const g=await groqTags(key);tags=g.tags;src='Groq ('+g.model+')'}catch(e){const net=e instanceof TypeError;return dialog({title:"Groq couldn't suggest feelings",body:`<p>${net?"Couldn't reach Groq from this page. Check your internet connection. If you opened the page as a file, try it from its https link instead.":esc(e.message||String(e))}</p><p class="small">You can use Quick mode instead, which works without the internet.</p>`,actions:[{label:'OK',primary:true}]})}}
   else tags=state.lines.map(l=>kwFeel(l.text));
   const order=[...new Set([...(STYLE_FEELS[state.style]||[]),...Object.keys(FEEL)])];
@@ -624,7 +668,7 @@ function render(scroll){
   const c=coach(l,t);
   $('#take').innerHTML=live?'<span class="chip c-red">Recording — read the line, then stop</span>':t?`${badge(l,t)}<span>Take saved · ${fmt(t.dur)}</span>`:'<span>Not recorded yet</span>';
   $('#tips').innerHTML=live||!t?'':c.tips.map(x=>`<li class="w${x.w}">${esc(x.m)}</li>`).join('');
-  $('#tacts').innerHTML=live?'':`${c.fast||c.slow?'<button id="aFix">Fix speed</button>':''}${t?'<button id="aNarr">Hear narration style</button>':''}${t&&t.an?'<button id="aPace">Use this as my pace</button>':''}<button id="aImp">Import audio for this line</button>`;
+  $('#tacts').innerHTML=live?'':`${c.fast||c.slow?'<button id="aFix">Fix speed</button>':''}${t?'<button id="aClean">Hear without noise</button><button id="aNarr">Hear narration style</button>':''}${t&&t.an?'<button id="aPace">Use this as my pace</button>':''}<button id="aImp">Import audio for this line</button>`;
   $('#filter').value=state.filter;
   $('#list').innerHTML=L.map((x,j)=>{const tk=takes.get(x.id);if(!mine(x))return'';if(state.filter==='todo'&&tk)return'';if(state.filter==='warn'&&!needsCheck(x,tk))return'';
     return`<li tabindex="0" data-j="${j}" class="${j===i?'on ':''}${tk?'done':''}"><span class="n">${j+1}</span><span>${x.spk==='b'?`<span class="chip c-red" style="font-size:11px;padding:0 8px">${esc(spkName('b'))}</span> `:''}${x.tag?`<span class="small">[${esc(x.tag)}]</span> `:''}${esc(x.text)}</span><span>${tk?badge(x,tk):''}</span></li>`}).join('')||'<li style="cursor:default"><span></span><span class="small">Nothing here.</span><span></span></li>';
@@ -649,7 +693,7 @@ async function exportAll(){
     if(!r)return;if(r.v==='go')return go(missing[0]-1)}
   toast('Joining takes…');await ensureStats();computeLevels();const sr=ctx().sampleRate,parts=[];
   for(const l of L){const t=takes.get(l.id);if(!t)continue;let b=decoded.get(l.id);if(!b){const a=await analyse(t.blob);if(!a)continue;b=a.buf;decoded.set(l.id,b)}
-    let x=mono(b);if(b.sampleRate!==sr){const ratio=b.sampleRate/sr,n=Math.floor(x.length/ratio),y=new Float32Array(n);for(let i=0;i<n;i++)y[i]=x[Math.min(x.length-1,Math.round(i*ratio))];x=y}
+    let x=cleaned(l,mono(b),b.sampleRate);if(b.sampleRate!==sr){const ratio=b.sampleRate/sr,n=Math.floor(x.length/ratio),y=new Float32Array(n);for(let i=0;i<n;i++)y[i]=x[Math.min(x.length-1,Math.round(i*ratio))];x=y}
     if(state.trim)x=trim(x,sr);if(state.narr)x=await narrate(Float32Array.from(x),sr,l,t.an);parts.push({x:fade(x,sr),l})}
   const gapS=l=>Math.round(sr*(l.para?state.pgap:state.gap)/1000);
   const total=parts.reduce((a,p,i)=>a+p.x.length+(i<parts.length-1?gapS(p.l):0),0)+Math.round(sr*.3);
@@ -699,6 +743,7 @@ async function settings(){
     ${ck('evenPace',state.evenPace,'Even out my pace on export','Lines you read too fast or too slow are brought to the target pace. When scene timing is on, the scenes set the pace instead.')}
     ${ck('trim',state.trim,'Cut silence at the start and end of each take')}
     ${ck('norm',state.norm,'Even out the final volume','Raises the whole file so the loudest point sits just under the limit.')}
+    <label>Remove background noise on export<select name="denoise">${[['off','Off'],['low','Low: light hiss only'],['medium','Medium: fan, AC, room hum (recommended)'],['high','High: noisy room, may sound thinner']].map(([v,t])=>`<option value="${v}"${(state.denoise||'off')===v?' selected':''}>${t}</option>`).join('')}</select></label>
     ${ck('clean',state.clean,'Browser noise and echo reduction','Helps in a noisy room. Leave off in a quiet room for a more natural voice.')}
     <label>Pause between sentences (ms)<input type="number" name="gap" min="0" max="3000" step="50" value="${state.gap}"></label>
     <label>Pause between paragraphs (ms)<input type="number" name="pgap" min="0" max="5000" step="50" value="${state.pgap}"></label>
@@ -715,7 +760,7 @@ async function settings(){
   if(r.v==='go:wipe')return wipe();if(r.v==='go:imp'){if(!state.lines.length)return toast('Add your script first');return $('#fileFull').click()}
   if(r.v==='go:uncal'){state.calib=0;save();render();return settings()}
   if(r.v!=='ok')return;const f=r.f,micChanged=f.mic!==state.mic||f.clean!==state.clean;
-  Object.assign(state,{mic:f.mic,countdown:f.countdown,handsfree:f.handsfree,trim:f.trim,norm:f.norm,clean:f.clean,gap:Math.max(0,+f.gap||0),pgap:Math.max(0,+f.pgap||0),size:+f.size||28,pace:f.pace||'story',narr:f.narr,evenPace:f.evenPace,fitTime:f.fitTime,levelMatch:f.levelMatch,quoteLines:f.quoteLines});state.speakers.forEach((sp,i)=>{sp.name=(f['sp'+i+'n']||'').trim()||sp.name;sp.voice=f['sp'+i+'v']||sp.voice});save();
+  Object.assign(state,{mic:f.mic,countdown:f.countdown,handsfree:f.handsfree,trim:f.trim,norm:f.norm,clean:f.clean,gap:Math.max(0,+f.gap||0),pgap:Math.max(0,+f.pgap||0),size:+f.size||28,pace:f.pace||'story',narr:f.narr,evenPace:f.evenPace,fitTime:f.fitTime,levelMatch:f.levelMatch,quoteLines:f.quoteLines,denoise:f.denoise||'off'});state.speakers.forEach((sp,i)=>{sp.name=(f['sp'+i+'n']||'').trim()||sp.name;sp.voice=f['sp'+i+'v']||sp.voice});save();
   if(micChanged&&stream&&!rec){stopMic();await ensureMic()}render();toast('Settings saved')}
 
 async function wipe(){const n=takes.size;
@@ -726,6 +771,7 @@ $('#tacts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=
   if(b.id==='aFix'){toast('Adjusting speed…');setTimeout(()=>fixOne(l).then(()=>render()),40)}
   else if(b.id==='aPace'){const t=takes.get(l.id);if(t&&t.an){state.calib=t.an.rate;save();render();toast(`Target pace set to ${t.an.rate.toFixed(1)} a second, from line ${state.cur+1}`)}}
   else if(b.id==='aNarr')previewNarr();
+  else if(b.id==='aClean')previewClean();
   else if(b.id==='aImp')$('#fileLine').click()};
 $('#bFeel').onclick=feelings;$('#bVoices').onclick=assignVoices;
 $('#bSend').onclick=sendTakes;$('#bRecv').onclick=()=>$('#fileTakes').click();$('#bRecv0').onclick=()=>$('#fileTakes').click();
