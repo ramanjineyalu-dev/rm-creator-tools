@@ -1,6 +1,6 @@
 // RM Creator Tools service worker: works offline, refreshes in the background.
 // Voice Recorder has its own service worker in /voice-recorder/.
-const CACHE = 'rmtools-v1';
+const CACHE = 'rmtools-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './content-planner/',
   './script-desk/',
