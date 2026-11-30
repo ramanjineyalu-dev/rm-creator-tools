@@ -161,7 +161,9 @@ select{min-height:42px;font-size:16px;padding:0 10px;border-radius:99px;border:1
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const now=()=>performance.now()/1000,FADE=.5;
+const now=()=>performance.now()/1000;
+const TRS=[['cut','Cut'],['fade','Smooth blend'],['zoom','Zoom blend (one shot)'],['dip','Dip to black']],TRD=[.5,1,1.5,2];
+const ease=k=>k*k*(3-2*k);
 const FX=[['none','No motion'],['zin','Zoom in'],['zout','Zoom out'],['pl','Pan left'],['pr','Pan right']];
 const cv=$('#cv'),g=cv.getContext('2d'),pool=$('#pool');
 const blank=()=>({aspect:'16:9',q:720,subs:'M',scenes:[],voice:null,bgm:null});
@@ -206,10 +208,12 @@ function sceneAt(x){let a=0;for(let i=0;i<P.scenes.length;i++){const s=P.scenes[
 const startOf=i=>P.scenes.slice(0,i).reduce((a,s)=>a+s.dur,0);
 
 /* drawing */
-function cover(ctx,el,W,H,s,p){const iw=el.videoWidth||el.naturalWidth,ih=el.videoHeight||el.naturalHeight;if(!iw||!ih)return false;const sc=Math.max(W/iw,H/ih);let z=1,dx=0;const k=s?s.fx:'none';
- if(k==='zin')z=1+.15*p;else if(k==='zout')z=1.15-.15*p;else if(k==='pl'||k==='pr'){z=1.15;const r=W*.07;dx=(k==='pl'?1:-1)*r*(1-2*p)}
+function cover(ctx,el,W,H,s,p,zm){const iw=el.videoWidth||el.naturalWidth,ih=el.videoHeight||el.naturalHeight;if(!iw||!ih)return false;const sc=Math.max(W/iw,H/ih);let z=zm||1,dx=0;const k=s?s.fx:'none';
+ if(k==='zin')z*=1+.15*p;else if(k==='zout')z*=1.15-.15*p;else if(k==='pl'||k==='pr'){z*=1.15;const r=W*.07;dx=(k==='pl'?1:-1)*r*(1-2*p)}
  const w=iw*sc*z,h=ih*sc*z;ctx.drawImage(el,(W-w)/2+dx,(H-h)/2,w,h);return true}
-function drawScene(s,p){const W=cv.width,H=cv.height;g.fillStyle='#14101a';g.fillRect(0,0,W,H);if(!s.blob)return;const m=mediaFor(s);cover(g,m.el,W,H,s,p)}
+function drawScene(s,p,zm){const W=cv.width,H=cv.height;g.fillStyle='#14101a';g.fillRect(0,0,W,H);if(!s.blob)return;const m=mediaFor(s);cover(g,m.el,W,H,s,p,zm)}
+function trDur(i){const A=P.scenes[i-1],B=P.scenes[i];return Math.max(.2,Math.min(B.trd||1,A.dur*.8,B.dur*.8))}
+function trAt(x){let a=0;for(let i=0;i<P.scenes.length;i++){const B=P.scenes[i];if(i>0&&B.tr&&B.tr!=='cut'){const D=trDur(i);if(x>=a-D/2&&x<a+D/2)return{i,b:a,D,k:(x-(a-D/2))/D};if(a-D/2>x)return null}a+=B.dur}return null}
 function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function wrap(txt,max){const ws=txt.trim().split(/\s+/),out=[];let cur='';for(const w of ws){const c=cur?cur+' '+w:w;if(g.measureText(c).width>max&&cur){out.push(cur);cur=w}else cur=c}if(cur)out.push(cur);return out}
 function drawSub(txt){const W=cv.width,H=cv.height;let fs=Math.round(Math.min(W,H)*({S:.05,M:.064,L:.08}[P.subs]||.064)),lines;
@@ -219,7 +223,12 @@ function drawSub(txt){const W=cv.width,H=cv.height;let fs=Math.round(Math.min(W,
 function draw(){const W=cv.width,H=cv.height;g.fillStyle='#0c0910';g.fillRect(0,0,W,H);
  if(!P.scenes.length){g.fillStyle='#8d8496';g.font='600 '+Math.round(Math.min(W,H)*.05)+'px Manrope, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Add photos or clips to start',W/2,H/2);return}
  const c=sceneAt(t),p=c.s.dur?c.local/c.s.dur:0;
- if(c.s.tr==='fade'&&c.i>0&&c.local<FADE){drawScene(P.scenes[c.i-1],1);g.globalAlpha=c.local/FADE;drawScene(c.s,p);g.globalAlpha=1}else drawScene(c.s,p);
+ const tr=trAt(t);
+ if(tr){const A=P.scenes[tr.i-1],B=P.scenes[tr.i],sa=tr.b-A.dur,pa=A.dur?Math.min(1,(t-sa)/A.dur):1,pb=B.dur?Math.max(0,(t-tr.b)/B.dur):0,k=ease(tr.k),ty=B.tr;
+  if(ty==='dip'){if(k<.5){drawScene(A,pa);g.fillStyle='rgba(0,0,0,'+(k*2)+')'}else{drawScene(B,pb);g.fillStyle='rgba(0,0,0,'+((1-k)*2)+')'}g.fillRect(0,0,W,H)}
+  else{const zoom=ty==='zoom',bl=zoom?Math.round(Math.sin(Math.PI*k)*Math.min(W,H)*.006):0;if(bl)g.filter='blur('+bl+'px)';
+   drawScene(A,pa,zoom?1+.18*k:1);g.globalAlpha=k;drawScene(B,pb,zoom?1.18-.18*k:1);g.globalAlpha=1;if(bl)g.filter='none'}}
+ else drawScene(c.s,p);
  const T=total();if(T-t<.6){g.fillStyle='rgba(0,0,0,'+Math.min(1,(.6-(T-t))/.6)+')';g.fillRect(0,0,W,H)}
  if(P.subs!=='off'&&c.s.text&&c.s.text.trim())drawSub(c.s.text)}
 function drawThumbs(){$$('canvas[data-th]').forEach(c=>{const s=P.scenes.find(x=>x.id===c.dataset.th);if(!s)return;c.width=208;c.height=116;const x=c.getContext('2d');x.fillStyle='#14101a';x.fillRect(0,0,208,116);
@@ -229,9 +238,12 @@ function drawThumbs(){$$('canvas[data-th]').forEach(c=>{const s=P.scenes.find(x=
 /* playback */
 function syncMedia(){const T=total(),c=P.scenes.length?sceneAt(t):null;
  if(c&&c.i!==curIdx){curIdx=c.i;markCard()}
+ const act=new Map();if(c)act.set(c.i,c.local);const tr=P.scenes.length?trAt(t):null;
+ if(tr){act.set(tr.i-1,t-(tr.b-P.scenes[tr.i-1].dur));act.set(tr.i,Math.max(0,t-tr.b))}
  P.scenes.forEach((s,i)=>{if(s.type!=='video')return;const m=M.get(s.id);if(!m)return;const el=m.el,d=el.duration;
-  if(c&&i===c.i&&d){const want=Math.max(0,Math.min(c.local,d-.05));
-   if(playing){if(el.paused){if(c.local<d-.05){el.currentTime=want;el.play().catch(()=>{})}}else if(Math.abs(el.currentTime-want)>.35)el.currentTime=want}
+  const loc=act.has(i)?act.get(i):null;
+  if(loc!==null&&d){const want=Math.max(0,Math.min(loc,d-.05)),hold=loc<=0||loc>=d-.05;
+   if(playing&&!hold){if(el.paused){el.currentTime=want;el.play().catch(()=>{})}else if(Math.abs(el.currentTime-want)>.35)el.currentTime=want}
    else{if(!el.paused)el.pause();if(!el.seeking&&Math.abs(el.currentTime-want)>.04)el.currentTime=want}}
   else if(!el.paused)el.pause()});
  if(VM){const el=VM.el,d=el.duration||0;if(playing&&t<d){if(el.paused){el.currentTime=t;el.play().catch(()=>{})}else if(Math.abs(el.currentTime-t)>.3)el.currentTime=t}else if(!el.paused)el.pause()}
@@ -251,8 +263,8 @@ function frame(){if(playing){t=now()-t0;const T=total();if(t>=T){t=T;playing=fal
 function card(s,i,start){const fx=FX.map(([v,n])=>'<option value="'+v+'"'+(s.fx===v?' selected':'')+'>'+n+'</option>').join('');
  return '<article class="sc" data-i="'+i+'"><div class="sh"><button class="th" data-act="seek" aria-label="Preview scene '+(i+1)+'"><canvas data-th="'+s.id+'"></canvas><span class="no">'+(i+1)+'</span></button><div class="sm"><b>Scene '+(i+1)+'</b><small data-meta>'+fmt(start)+' – '+fmt(start+s.dur)+(s.name?' · '+esc(s.name):'')+'</small></div><div class="mv"><button class="ib" data-act="up" aria-label="Move up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button><button class="ib" data-act="down" aria-label="Move down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button></div></div>'
  +'<textarea data-f="text" rows="2" placeholder="ఈ సీన్‌లో చెప్పే లైన్ (subtitle)">'+esc(s.text||'')+'</textarea>'
- +'<div class="opts"><span class="step"><button data-act="dec" aria-label="Shorter">−</button><input data-f="dur" type="number" inputmode="decimal" min="0.5" max="600" step="0.5" value="'+s.dur+'" aria-label="Scene length in seconds"><span>sec</span><button data-act="inc" aria-label="Longer">+</button></span><select data-f="fx" aria-label="Motion">'+fx+'</select><select data-f="tr" aria-label="Transition"><option value="cut"'+(s.tr==='cut'?' selected':'')+'>Cut</option><option value="fade"'+(s.tr==='fade'?' selected':'')+'>Fade in</option></select>'
- +(s.type==='video'?'<button class="btn sm tog" data-act="sound" aria-pressed="'+!!s.sound+'">Clip sound</button>':'')+'</div>'
+ +'<div class="opts"><span class="step"><button data-act="dec" aria-label="Shorter">−</button><input data-f="dur" type="number" inputmode="decimal" min="0.5" max="600" step="0.5" value="'+s.dur+'" aria-label="Scene length in seconds"><span>sec</span><button data-act="inc" aria-label="Longer">+</button></span><select data-f="fx" aria-label="Motion">'+fx+'</select>'+(i>0?'<select data-f="tr" aria-label="Transition from the scene before">'+TRS.map(([v,n])=>'<option value="'+v+'"'+((s.tr||'fade')===v?' selected':'')+'>'+n+'</option>').join('')+'</select>'+((s.tr||'fade')!=='cut'?'<select data-f="trd" aria-label="Transition length">'+TRD.map(v=>'<option value="'+v+'"'+((s.trd||1)===v?' selected':'')+'>'+v+' s</option>').join('')+'</select>':'')+'<button class="btn sm" data-act="trall">Use for all</button>':'')
+ +(s.type==='video'?'<button class="btn sm tog" data-act="sound" aria-pressed="'+!!s.sound+'">Clip sound</button><button class="btn sm" data-act="last">Save last frame</button>':'')+'</div>'
  +'<div class="acts"><button class="btn sm" data-act="media">'+(s.blob?'Replace media':'Add media')+'</button><button class="btn sm" data-act="dup">Duplicate</button><button class="btn sm del" data-act="del">Delete</button></div></article>'}
 function renderScenes(){const box=$('#scenes');if(!P.scenes.length){box.innerHTML='<div class="empty"><b>Start with your visuals</b><p>Add your photos and clips, one per scene. Then paste your script and add your voice.</p></div>';updateMeta();return}
  let a=0;box.innerHTML=P.scenes.map((s,i)=>{const h=card(s,i,a);a+=s.dur;return h}).join('');drawThumbs();updateMeta();curIdx=-1;syncMedia()}
@@ -265,19 +277,27 @@ const box=$('#scenes');
 box.addEventListener('input',e=>{const f=e.target.dataset.f,c=e.target.closest('.sc');if(!f||!c)return;const s=P.scenes[+c.dataset.i];if(f==='text'){s.text=e.target.value;dirty=true;save()}});
 box.addEventListener('change',e=>{const f=e.target.dataset.f,c=e.target.closest('.sc');if(!f||!c)return;const s=P.scenes[+c.dataset.i];
  if(f==='dur'){let v=parseFloat(e.target.value);if(!isFinite(v))v=s.dur;v=Math.round(Math.max(.5,Math.min(600,v))*10)/10;s.dur=v;e.target.value=v;changed()}
- else if(f==='fx'||f==='tr'){s[f]=e.target.value;dirty=true;save()}});
+ else if(f==='fx'){s.fx=e.target.value;dirty=true;save()}
+ else if(f==='tr'){s.tr=e.target.value;if(!s.trd)s.trd=1;renderScenes();dirty=true;save()}
+ else if(f==='trd'){s.trd=parseFloat(e.target.value)||1;dirty=true;save()}});
 let repIdx=-1;
 box.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=b.closest('.sc'),i=+c.dataset.i,s=P.scenes[i],a=b.dataset.act;
  if(a==='seek'){seek(startOf(i)+.01)}
  else if(a==='up'&&i>0){[P.scenes[i-1],P.scenes[i]]=[s,P.scenes[i-1]];renderScenes();save()}
  else if(a==='down'&&i<P.scenes.length-1){[P.scenes[i+1],P.scenes[i]]=[s,P.scenes[i+1]];renderScenes();save()}
  else if(a==='inc'||a==='dec'){s.dur=Math.round(Math.max(.5,Math.min(600,s.dur+(a==='inc'?.5:-.5)))*10)/10;c.querySelector('[data-f=dur]').value=s.dur;changed()}
+ else if(a==='trall'){const tr=s.tr||'fade',trd=s.trd||1;P.scenes.forEach((x,j)=>{if(j>0){x.tr=tr;x.trd=trd}});renderScenes();dirty=true;save();toast('All scenes now use '+(TRS.find(x=>x[0]===tr)||[0,tr])[1].toLowerCase()+(tr!=='cut'?', '+trd+' s':''))}
+ else if(a==='last')lastFrame(s,i);
  else if(a==='sound'){s.sound=!s.sound;b.setAttribute('aria-pressed',s.sound);const m=M.get(s.id);if(m)m.el.muted=!s.sound;gains();save()}
  else if(a==='dup'){P.scenes.splice(i+1,0,Object.assign({},s,{id:uid()}));renderScenes();save();toast('Scene '+(i+1)+' duplicated')}
  else if(a==='media'){repIdx=i;$('#fRep').value='';$('#fRep').click()}
  else if(a==='del'){dlg('Delete scene '+(i+1)+'?',(s.text?'“'+s.text.slice(0,80)+(s.text.length>80?'…':'')+'” and its '+(s.blob?'media':'settings')+' will be removed. ':'')+'This can’t be undone.',[{t:'Keep it'},{t:'Delete scene',p:1,fn:()=>{if(playing)pause();drop(s.id);P.scenes.splice(i,1);renderScenes();save();toast('Scene deleted')}}])}});
 
-async function sceneFromFile(f){const type=f.type.startsWith('video')?'video':'image';const s={id:uid(),type,blob:f,name:f.name,dur:5,fx:type==='image'?'zin':'none',tr:'fade',sound:false,text:''};
+async function lastFrame(s,i){const el=mediaFor(s).el,d=el.duration;if(!d||!el.videoWidth)return toast('Clip is still loading');if(playing)pause();
+ await new Promise(r=>{const on=()=>{el.removeEventListener('seeked',on);r()};el.addEventListener('seeked',on);el.currentTime=Math.max(0,d-.05)});
+ const c=document.createElement('canvas');c.width=el.videoWidth;c.height=el.videoHeight;c.getContext('2d').drawImage(el,0,0);dirty=true;
+ c.toBlob(b=>{if(!b)return toast('Couldn’t grab the frame');const name='scene-'+(i+1)+'-last-frame.jpg';dlg('Last frame of scene '+(i+1),'For clips that flow as one shot, give this picture to your AI video tool as the first frame (image to video) of the next clip. The next clip then starts exactly where this one ends, and a short Smooth blend (0.5 s) joins them invisibly.',[{t:'Close'},{t:'Save picture',p:1,fn:async()=>{await saveFile(b,name);return false}}])},'image/jpeg',.95)}
+async function sceneFromFile(f){const type=f.type.startsWith('video')?'video':'image';const s={id:uid(),type,blob:f,name:f.name,dur:5,fx:type==='image'?'zin':'none',tr:'fade',trd:1,sound:false,text:''};
  if(type==='video'){const m=mediaFor(s);s.dur=Math.round(Math.min(120,await metaDur(m.el))*10)/10||5}return s}
 $('#addm').onclick=()=>{$('#fAdd').value='';$('#fAdd').click()};
 $('#fAdd').onchange=async e=>{const fs=[...e.target.files].filter(f=>/^(image|video)\//.test(f.type));if(!fs.length){if(e.target.files.length)dlg('Those files can’t be used','Pick photos (JPG, PNG, WEBP) or video clips (MP4, WEBM, MOV).');return}
@@ -290,7 +310,7 @@ $('#fRep').onchange=async e=>{const f=e.target.files[0],s=P.scenes[repIdx];if(!f
 /* paste script */
 $('#paste').onclick=()=>{const w=document.createElement('div');w.innerHTML='<p>One line becomes one scene. Lines fill scenes that have no text yet, in order. Extra lines make new text-only scenes you can add media to.</p><textarea id="pt" rows="8" style="min-height:180px" placeholder="అర్ధరాత్రి 12 గంటలు అయింది.&#10;ఊరంతా నిశ్శబ్దంగా ఉంది.&#10;అప్పుడే తలుపు దగ్గర శబ్దం వినిపించింది."></textarea><p id="pe" style="color:light-dark(#b3261e,#ff8a80);margin:6px 0 0;display:none">Paste or type at least one line first.</p>';
  dlg('Paste your script',w,[{t:'Cancel'},{t:'Make scenes',p:1,fn:()=>{const lines=$('#pt').value.split(/\n+|(?<=[.!?।])\s+/).map(x=>x.trim()).filter(Boolean);if(!lines.length){$('#pe').style.display='block';return true}
-  const free=P.scenes.filter(s=>!(s.text||'').trim());let made=0;lines.forEach(l=>{const est=Math.round(Math.max(2.5,l.length/11)*2)/2;const s=free.shift();if(s){s.text=l;if(s.type!=='video')s.dur=est}else{P.scenes.push({id:uid(),type:'blank',blob:null,name:'',dur:est,fx:'zin',tr:'fade',sound:false,text:l});made++}});
+  const free=P.scenes.filter(s=>!(s.text||'').trim());let made=0;lines.forEach(l=>{const est=Math.round(Math.max(2.5,l.length/11)*2)/2;const s=free.shift();if(s){s.text=l;if(s.type!=='video')s.dur=est}else{P.scenes.push({id:uid(),type:'blank',blob:null,name:'',dur:est,fx:'zin',tr:'fade',trd:1,sound:false,text:l});made++}});
   renderScenes();save();toast(lines.length+' lines placed'+(made?', '+made+' new scenes':''))}}]);setTimeout(()=>$('#pt')&&$('#pt').focus(),50)};
 
 /* tracks */
