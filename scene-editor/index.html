@@ -89,19 +89,32 @@ select{min-height:42px;font-size:16px;padding:0 10px;border-radius:99px;border:1
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;font-size:14px;display:none;z-index:30;max-width:calc(100% - 32px)}
 .toast.on{display:block}
 .note{color:var(--mute);font-size:14px;margin:0}
+.ved{position:fixed;inset:0;background:rgba(10,6,14,.6);display:none;align-items:flex-end;justify-content:center;z-index:15}
+.ved.on{display:flex}
+.vbox{background:var(--panel);width:100%;max-width:980px;border-radius:22px 22px 0 0;padding:16px max(3vw,14px) 22px;display:grid;gap:10px;max-height:94vh;overflow:auto;border-top:6px solid var(--acc)}
+.vtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vtop h3{font:500 18px/1.2 Unbounded,sans-serif;margin:0}.vtop span{color:var(--mute);font-size:14px;margin-right:auto}
+.btn.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wfw{position:relative;height:170px;background:#0c0910;border-radius:14px;overflow:hidden}
+#wf{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.zl{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.selrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px;font-variant-numeric:tabular-nums;font-weight:700}
+.selrow input{width:88px;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 8px;font-size:16px}
+.selrow span{color:var(--mute);font-weight:500}
+.vtools{display:flex;gap:8px;flex-wrap:wrap}
+.f{display:grid;gap:6px}.f label{font-weight:700;font-size:14px}.f input{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}.err{color:light-dark(#b3261e,#ff8a80);font-size:13px;display:none;margin:6px 0 0}
+.vp{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px;background:var(--bg)}
+.vh{display:flex;align-items:center;gap:10px}.vh small{flex:1;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.vrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px;font-weight:700}
+.vrow select{max-width:240px;font-weight:500}
+.vrow input{width:70px;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);padding:0 8px;font-size:16px}
+.vs{margin:0;font-size:13px;color:var(--mute)}.vs .bad{color:light-dark(#b3261e,#ff8a80);font-weight:700}.vs .hint{color:var(--ink)}
+@media(min-width:900px){.ved{align-items:center}.vbox{border-radius:22px}}
+
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:18px}.left{top:0;z-index:5;background:var(--bg);padding:6px 0 8px;margin:0 calc(-1*max(4vw,14px));padding-inline:max(4vw,14px);border-bottom:1.5px solid var(--line)}#cv{max-height:32vh}.stage{padding:6px;border-radius:14px}.play{width:48px;height:48px}}
 @media(max-width:600px){.bar .chip{order:3;flex-basis:100%}.sh{flex-wrap:wrap}.th{width:92px;height:52px}}
 </style>
-<meta name="theme-color" content="#130f17">
-<link rel="manifest" href="../manifest.webmanifest">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="RM Tools">
 </head>
 <body>
-<nav class="rm-home" aria-label="RM Creator Tools"><a href="../">&larr; RM Creator Tools</a></nav>
-<style>.rm-home{font:600 13px/1 system-ui,sans-serif;padding:0 14px;height:34px;display:flex;align-items:center;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}.rm-home a{color:inherit;text-decoration:none;opacity:.85;padding:8px 0}.rm-home a:hover{opacity:1;text-decoration:underline}</style>
-
 <header class="bar">
  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="6" width="10" height="16" rx="3" fill="var(--acc)"/><rect x="15" y="6" width="11" height="7" rx="2.5" fill="var(--ink)"/><rect x="15" y="15" width="11" height="7" rx="2.5" fill="var(--ink)"/></svg>RM Scene Editor</div>
  <span class="chip" id="tot">0 scenes · 0:00</span>
@@ -151,9 +164,19 @@ select{min-height:42px;font-size:16px;padding:0 10px;border-radius:99px;border:1
 <div id="pool" aria-hidden="true"></div>
 <input type="file" id="fAdd" accept="image/*,video/*" multiple hidden>
 <input type="file" id="fRep" accept="image/*,video/*" hidden>
-<input type="file" id="fVoice" accept="audio/*" hidden>
+<input type="file" id="fVoice" accept="audio/*" multiple hidden>
 <input type="file" id="fBgm" accept="audio/*" hidden>
 <div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><h3 id="dt"></h3><div id="db"></div><div class="da" id="da"></div></div></div>
+<div class="ved" id="ved" role="dialog" aria-modal="true" aria-labelledby="vt"><div class="vbox">
+ <div class="vtop"><h3 id="vt">Edit voice</h3><span id="vinfo"></span><button class="btn sm" id="vdisc">Discard</button><button class="btn sm p" id="vclose">Done</button></div>
+ <div class="wfw"><canvas id="wf" aria-label="Voice waveform: drag to select, tap to place the cursor"></canvas></div>
+ <label class="zl">Zoom <input type="range" id="vz" min="0" max="100" step="1" value="0"></label>
+ <label class="zl">Scroll <input type="range" id="vpan" min="0" max="1000" step="1" value="0"></label>
+ <div class="selrow"><span id="vcur">Cursor 0:00.00</span><label>From <input type="number" id="va" step="0.01" min="0" inputmode="decimal"></label><label>To <input type="number" id="vb" step="0.01" min="0" inputmode="decimal"></label><span id="vlen"></span></div>
+ <div class="vtools"><button class="btn sm p" id="vplay">Play from cursor</button><button class="btn sm" data-op="copy">Copy</button><button class="btn sm" data-op="cut">Cut</button><button class="btn sm" data-op="del">Delete</button><button class="btn sm" data-op="paste">Paste at cursor</button><button class="btn sm" data-op="replace">Replace selection</button><button class="btn sm" data-op="silence">Silence</button><button class="btn sm" data-op="pause">Add pause</button><button class="btn sm" data-op="fill">Fill to scenes</button><button class="btn sm" data-op="undo">Undo</button><button class="btn sm" data-op="reset">Original</button></div>
+ <p class="note" id="vclip"></p>
+</div></div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -161,14 +184,12 @@ select{min-height:42px;font-size:16px;padding:0 10px;border-radius:99px;border:1
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const now=()=>performance.now()/1000;
-const TRS=[['cut','Cut'],['fade','Smooth blend'],['zoom','Zoom blend (one shot)'],['dip','Dip to black']],TRD=[.5,1,1.5,2];
-const ease=k=>k*k*(3-2*k);
+const now=()=>actx?actx.currentTime:performance.now()/1000,FADE=.5;
 const FX=[['none','No motion'],['zin','Zoom in'],['zout','Zoom out'],['pl','Pan left'],['pr','Pan right']];
 const cv=$('#cv'),g=cv.getContext('2d'),pool=$('#pool');
-const blank=()=>({aspect:'16:9',q:720,subs:'M',scenes:[],voice:null,bgm:null});
+const blank=()=>({aspect:'16:9',q:720,subs:'M',scenes:[],voices:[],voiceVol:1,bgm:null});
 let P=blank();
-const M=new Map();let VM=null,BM=null;
+const M=new Map();let BM=null;const PB=new Map();let voiceG=null,decCtx=null,CLIP=null;
 let t=0,t0=0,playing=false,dirty=true,exporting=false,cancelled=false,rec=null,chunks=[],curIdx=-1,scrubbing=false;
 let actx=null,master=null,msd=null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -198,8 +219,8 @@ function drop(id){const m=M.get(id);if(!m)return;try{m.el.pause&&m.el.pause()}ca
 function audioFor(o){if(!o)return null;const el=document.createElement('audio');el.preload='auto';el.src=URL.createObjectURL(o.blob);pool.appendChild(el);const m={el,url:el.src};attach(m);el.addEventListener('loadedmetadata',()=>{renderTracks();updateMeta()});return m}
 function dropAudio(m){if(!m)return;m.el.pause();if(m.node)try{m.node.disconnect()}catch(e){}m.el.remove();URL.revokeObjectURL(m.url)}
 function ensureAudio(){if(actx)return;try{actx=new(window.AudioContext||window.webkitAudioContext)();master=actx.createGain();master.connect(actx.destination);msd=actx.createMediaStreamDestination();master.connect(msd)}catch(e){actx=null;return}
- for(const m of M.values())attach(m);attach(VM);attach(BM);gains()}
-function gains(){if(!actx)return;P.scenes.forEach(s=>{const m=M.get(s.id);if(m&&m.gain)m.gain.gain.value=s.sound?1:0;if(m&&s.type==='video')m.el.muted=!s.sound});if(VM&&VM.gain)VM.gain.gain.value=P.voice.vol}
+ voiceG=actx.createGain();voiceG.connect(master);for(const m of M.values())attach(m);attach(BM);gains()}
+function gains(){if(!actx)return;P.scenes.forEach(s=>{const m=M.get(s.id);if(m&&m.gain)m.gain.gain.value=s.sound?1:0;if(m&&s.type==='video')m.el.muted=!s.sound});if(voiceG)voiceG.gain.value=P.voiceVol}
 const metaDur=el=>new Promise(r=>{if(el.duration&&isFinite(el.duration))return r(el.duration);el.addEventListener('loadedmetadata',()=>r(el.duration||5),{once:true});el.addEventListener('error',()=>r(5),{once:true})});
 
 /* timeline */
@@ -208,12 +229,10 @@ function sceneAt(x){let a=0;for(let i=0;i<P.scenes.length;i++){const s=P.scenes[
 const startOf=i=>P.scenes.slice(0,i).reduce((a,s)=>a+s.dur,0);
 
 /* drawing */
-function cover(ctx,el,W,H,s,p,zm){const iw=el.videoWidth||el.naturalWidth,ih=el.videoHeight||el.naturalHeight;if(!iw||!ih)return false;const sc=Math.max(W/iw,H/ih);let z=zm||1,dx=0;const k=s?s.fx:'none';
- if(k==='zin')z*=1+.15*p;else if(k==='zout')z*=1.15-.15*p;else if(k==='pl'||k==='pr'){z*=1.15;const r=W*.07;dx=(k==='pl'?1:-1)*r*(1-2*p)}
+function cover(ctx,el,W,H,s,p){const iw=el.videoWidth||el.naturalWidth,ih=el.videoHeight||el.naturalHeight;if(!iw||!ih)return false;const sc=Math.max(W/iw,H/ih);let z=1,dx=0;const k=s?s.fx:'none';
+ if(k==='zin')z=1+.15*p;else if(k==='zout')z=1.15-.15*p;else if(k==='pl'||k==='pr'){z=1.15;const r=W*.07;dx=(k==='pl'?1:-1)*r*(1-2*p)}
  const w=iw*sc*z,h=ih*sc*z;ctx.drawImage(el,(W-w)/2+dx,(H-h)/2,w,h);return true}
-function drawScene(s,p,zm){const W=cv.width,H=cv.height;g.fillStyle='#14101a';g.fillRect(0,0,W,H);if(!s.blob)return;const m=mediaFor(s);cover(g,m.el,W,H,s,p,zm)}
-function trDur(i){const A=P.scenes[i-1],B=P.scenes[i];return Math.max(.2,Math.min(B.trd||1,A.dur*.8,B.dur*.8))}
-function trAt(x){let a=0;for(let i=0;i<P.scenes.length;i++){const B=P.scenes[i];if(i>0&&B.tr&&B.tr!=='cut'){const D=trDur(i);if(x>=a-D/2&&x<a+D/2)return{i,b:a,D,k:(x-(a-D/2))/D};if(a-D/2>x)return null}a+=B.dur}return null}
+function drawScene(s,p){const W=cv.width,H=cv.height;g.fillStyle='#14101a';g.fillRect(0,0,W,H);if(!s.blob)return;const m=mediaFor(s);cover(g,m.el,W,H,s,p)}
 function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function wrap(txt,max){const ws=txt.trim().split(/\s+/),out=[];let cur='';for(const w of ws){const c=cur?cur+' '+w:w;if(g.measureText(c).width>max&&cur){out.push(cur);cur=w}else cur=c}if(cur)out.push(cur);return out}
 function drawSub(txt){const W=cv.width,H=cv.height;let fs=Math.round(Math.min(W,H)*({S:.05,M:.064,L:.08}[P.subs]||.064)),lines;
@@ -223,12 +242,7 @@ function drawSub(txt){const W=cv.width,H=cv.height;let fs=Math.round(Math.min(W,
 function draw(){const W=cv.width,H=cv.height;g.fillStyle='#0c0910';g.fillRect(0,0,W,H);
  if(!P.scenes.length){g.fillStyle='#8d8496';g.font='600 '+Math.round(Math.min(W,H)*.05)+'px Manrope, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Add photos or clips to start',W/2,H/2);return}
  const c=sceneAt(t),p=c.s.dur?c.local/c.s.dur:0;
- const tr=trAt(t);
- if(tr){const A=P.scenes[tr.i-1],B=P.scenes[tr.i],sa=tr.b-A.dur,pa=A.dur?Math.min(1,(t-sa)/A.dur):1,pb=B.dur?Math.max(0,(t-tr.b)/B.dur):0,k=ease(tr.k),ty=B.tr;
-  if(ty==='dip'){if(k<.5){drawScene(A,pa);g.fillStyle='rgba(0,0,0,'+(k*2)+')'}else{drawScene(B,pb);g.fillStyle='rgba(0,0,0,'+((1-k)*2)+')'}g.fillRect(0,0,W,H)}
-  else{const zoom=ty==='zoom',bl=zoom?Math.round(Math.sin(Math.PI*k)*Math.min(W,H)*.006):0;if(bl)g.filter='blur('+bl+'px)';
-   drawScene(A,pa,zoom?1+.18*k:1);g.globalAlpha=k;drawScene(B,pb,zoom?1.18-.18*k:1);g.globalAlpha=1;if(bl)g.filter='none'}}
- else drawScene(c.s,p);
+ if(c.s.tr==='fade'&&c.i>0&&c.local<FADE){drawScene(P.scenes[c.i-1],1);g.globalAlpha=c.local/FADE;drawScene(c.s,p);g.globalAlpha=1}else drawScene(c.s,p);
  const T=total();if(T-t<.6){g.fillStyle='rgba(0,0,0,'+Math.min(1,(.6-(T-t))/.6)+')';g.fillRect(0,0,W,H)}
  if(P.subs!=='off'&&c.s.text&&c.s.text.trim())drawSub(c.s.text)}
 function drawThumbs(){$$('canvas[data-th]').forEach(c=>{const s=P.scenes.find(x=>x.id===c.dataset.th);if(!s)return;c.width=208;c.height=116;const x=c.getContext('2d');x.fillStyle='#14101a';x.fillRect(0,0,208,116);
@@ -238,17 +252,17 @@ function drawThumbs(){$$('canvas[data-th]').forEach(c=>{const s=P.scenes.find(x=
 /* playback */
 function syncMedia(){const T=total(),c=P.scenes.length?sceneAt(t):null;
  if(c&&c.i!==curIdx){curIdx=c.i;markCard()}
- const act=new Map();if(c)act.set(c.i,c.local);const tr=P.scenes.length?trAt(t):null;
- if(tr){act.set(tr.i-1,t-(tr.b-P.scenes[tr.i-1].dur));act.set(tr.i,Math.max(0,t-tr.b))}
  P.scenes.forEach((s,i)=>{if(s.type!=='video')return;const m=M.get(s.id);if(!m)return;const el=m.el,d=el.duration;
-  const loc=act.has(i)?act.get(i):null;
-  if(loc!==null&&d){const want=Math.max(0,Math.min(loc,d-.05)),hold=loc<=0||loc>=d-.05;
-   if(playing&&!hold){if(el.paused){el.currentTime=want;el.play().catch(()=>{})}else if(Math.abs(el.currentTime-want)>.35)el.currentTime=want}
+  if(c&&i===c.i&&d){const want=Math.max(0,Math.min(c.local,d-.05));
+   if(playing){if(el.paused){if(c.local<d-.05){el.currentTime=want;el.play().catch(()=>{})}}else if(Math.abs(el.currentTime-want)>.35)el.currentTime=want}
    else{if(!el.paused)el.pause();if(!el.seeking&&Math.abs(el.currentTime-want)>.04)el.currentTime=want}}
   else if(!el.paused)el.pause()});
- if(VM){const el=VM.el,d=el.duration||0;if(playing&&t<d){if(el.paused){el.currentTime=t;el.play().catch(()=>{})}else if(Math.abs(el.currentTime-t)>.3)el.currentTime=t}else if(!el.paused)el.pause()}
+ P.voices.forEach(p=>{const r=PB.get(p.id);if(!r||!r.buf||!actx||!voiceG)return;const s0=partStart(p),d=r.buf.duration,inside=playing&&t>=s0&&t<s0+d;
+  if(inside&&!r.src&&!r.played&&t<s0+d-.1){const src=actx.createBufferSource();src.buffer=r.buf;src.connect(voiceG);src.start(0,Math.max(0,t-s0));r.src=src;r.played=true;src.onended=()=>{if(r.src===src)r.src=null}}
+  else if(!inside&&r.src){try{r.src.stop()}catch(e){}r.src=null}});
  if(BM){const el=BM.el,d=el.duration||0;el.loop=true;if(playing&&d){if(el.paused){el.currentTime=t%d;el.play().catch(()=>{})}const f=Math.max(0,Math.min(1,(T-t)/2.5))*P.bgm.vol;if(BM.gain)BM.gain.gain.value=f;else el.volume=f}else if(!el.paused)el.pause()}}
-function pauseAll(){for(const m of M.values())if(m.el.pause)m.el.pause();VM&&VM.el.pause();BM&&BM.el.pause()}
+function stopVoices(){for(const r of PB.values()){if(r.src)try{r.src.stop()}catch(e){}r.src=null;r.played=false}}
+function pauseAll(){for(const m of M.values())if(m.el.pause)m.el.pause();stopVoices();BM&&BM.el.pause()}
 async function play(){if(!P.scenes.length)return;ensureAudio();if(actx&&actx.state!=='running')try{await actx.resume()}catch(e){}if(t>=total()-.05)t=0;t0=now()-t;pauseAll();playing=true;ui()}
 function pause(){playing=false;pauseAll();ui();dirty=true}
 function seek(x){t=Math.max(0,Math.min(total(),x));if(playing){t0=now()-t;pauseAll()}dirty=true;syncMedia();ui()}
@@ -263,13 +277,13 @@ function frame(){if(playing){t=now()-t0;const T=total();if(t>=T){t=T;playing=fal
 function card(s,i,start){const fx=FX.map(([v,n])=>'<option value="'+v+'"'+(s.fx===v?' selected':'')+'>'+n+'</option>').join('');
  return '<article class="sc" data-i="'+i+'"><div class="sh"><button class="th" data-act="seek" aria-label="Preview scene '+(i+1)+'"><canvas data-th="'+s.id+'"></canvas><span class="no">'+(i+1)+'</span></button><div class="sm"><b>Scene '+(i+1)+'</b><small data-meta>'+fmt(start)+' – '+fmt(start+s.dur)+(s.name?' · '+esc(s.name):'')+'</small></div><div class="mv"><button class="ib" data-act="up" aria-label="Move up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button><button class="ib" data-act="down" aria-label="Move down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button></div></div>'
  +'<textarea data-f="text" rows="2" placeholder="ఈ సీన్‌లో చెప్పే లైన్ (subtitle)">'+esc(s.text||'')+'</textarea>'
- +'<div class="opts"><span class="step"><button data-act="dec" aria-label="Shorter">−</button><input data-f="dur" type="number" inputmode="decimal" min="0.5" max="600" step="0.5" value="'+s.dur+'" aria-label="Scene length in seconds"><span>sec</span><button data-act="inc" aria-label="Longer">+</button></span><select data-f="fx" aria-label="Motion">'+fx+'</select>'+(i>0?'<select data-f="tr" aria-label="Transition from the scene before">'+TRS.map(([v,n])=>'<option value="'+v+'"'+((s.tr||'fade')===v?' selected':'')+'>'+n+'</option>').join('')+'</select>'+((s.tr||'fade')!=='cut'?'<select data-f="trd" aria-label="Transition length">'+TRD.map(v=>'<option value="'+v+'"'+((s.trd||1)===v?' selected':'')+'>'+v+' s</option>').join('')+'</select>':'')+'<button class="btn sm" data-act="trall">Use for all</button>':'')
- +(s.type==='video'?'<button class="btn sm tog" data-act="sound" aria-pressed="'+!!s.sound+'">Clip sound</button><button class="btn sm" data-act="last">Save last frame</button>':'')+'</div>'
+ +'<div class="opts"><span class="step"><button data-act="dec" aria-label="Shorter">−</button><input data-f="dur" type="number" inputmode="decimal" min="0.5" max="600" step="0.5" value="'+s.dur+'" aria-label="Scene length in seconds"><span>sec</span><button data-act="inc" aria-label="Longer">+</button></span><select data-f="fx" aria-label="Motion">'+fx+'</select><select data-f="tr" aria-label="Transition"><option value="cut"'+(s.tr==='cut'?' selected':'')+'>Cut</option><option value="fade"'+(s.tr==='fade'?' selected':'')+'>Fade in</option></select>'
+ +(s.type==='video'?'<button class="btn sm tog" data-act="sound" aria-pressed="'+!!s.sound+'">Clip sound</button>':'')+'</div>'
  +'<div class="acts"><button class="btn sm" data-act="media">'+(s.blob?'Replace media':'Add media')+'</button><button class="btn sm" data-act="dup">Duplicate</button><button class="btn sm del" data-act="del">Delete</button></div></article>'}
 function renderScenes(){const box=$('#scenes');if(!P.scenes.length){box.innerHTML='<div class="empty"><b>Start with your visuals</b><p>Add your photos and clips, one per scene. Then paste your script and add your voice.</p></div>';updateMeta();return}
  let a=0;box.innerHTML=P.scenes.map((s,i)=>{const h=card(s,i,a);a+=s.dur;return h}).join('');drawThumbs();updateMeta();curIdx=-1;syncMedia()}
 function updateMeta(){let a=0;const cards=$$('.sc');P.scenes.forEach((s,i)=>{const m=cards[i]&&cards[i].querySelector('[data-meta]');if(m)m.textContent=fmt(a)+' – '+fmt(a+s.dur)+(s.name?' · '+s.name:'');a+=s.dur});
- $('#tot').textContent=P.scenes.length+' scene'+(P.scenes.length===1?'':'s')+' · '+fmt(a);if(t>a)t=a;ui();dirty=true}
+ $('#tot').textContent=P.scenes.length+' scene'+(P.scenes.length===1?'':'s')+' · '+fmt(a);if(t>a)t=a;ui();dirty=true;refreshTracks()}
 function markCard(){$$('.sc').forEach((c,i)=>c.classList.toggle('on',i===curIdx))}
 function changed(){updateMeta();save()}
 
@@ -277,27 +291,19 @@ const box=$('#scenes');
 box.addEventListener('input',e=>{const f=e.target.dataset.f,c=e.target.closest('.sc');if(!f||!c)return;const s=P.scenes[+c.dataset.i];if(f==='text'){s.text=e.target.value;dirty=true;save()}});
 box.addEventListener('change',e=>{const f=e.target.dataset.f,c=e.target.closest('.sc');if(!f||!c)return;const s=P.scenes[+c.dataset.i];
  if(f==='dur'){let v=parseFloat(e.target.value);if(!isFinite(v))v=s.dur;v=Math.round(Math.max(.5,Math.min(600,v))*10)/10;s.dur=v;e.target.value=v;changed()}
- else if(f==='fx'){s.fx=e.target.value;dirty=true;save()}
- else if(f==='tr'){s.tr=e.target.value;if(!s.trd)s.trd=1;renderScenes();dirty=true;save()}
- else if(f==='trd'){s.trd=parseFloat(e.target.value)||1;dirty=true;save()}});
+ else if(f==='fx'||f==='tr'){s[f]=e.target.value;dirty=true;save()}});
 let repIdx=-1;
 box.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=b.closest('.sc'),i=+c.dataset.i,s=P.scenes[i],a=b.dataset.act;
  if(a==='seek'){seek(startOf(i)+.01)}
  else if(a==='up'&&i>0){[P.scenes[i-1],P.scenes[i]]=[s,P.scenes[i-1]];renderScenes();save()}
  else if(a==='down'&&i<P.scenes.length-1){[P.scenes[i+1],P.scenes[i]]=[s,P.scenes[i+1]];renderScenes();save()}
  else if(a==='inc'||a==='dec'){s.dur=Math.round(Math.max(.5,Math.min(600,s.dur+(a==='inc'?.5:-.5)))*10)/10;c.querySelector('[data-f=dur]').value=s.dur;changed()}
- else if(a==='trall'){const tr=s.tr||'fade',trd=s.trd||1;P.scenes.forEach((x,j)=>{if(j>0){x.tr=tr;x.trd=trd}});renderScenes();dirty=true;save();toast('All scenes now use '+(TRS.find(x=>x[0]===tr)||[0,tr])[1].toLowerCase()+(tr!=='cut'?', '+trd+' s':''))}
- else if(a==='last')lastFrame(s,i);
  else if(a==='sound'){s.sound=!s.sound;b.setAttribute('aria-pressed',s.sound);const m=M.get(s.id);if(m)m.el.muted=!s.sound;gains();save()}
  else if(a==='dup'){P.scenes.splice(i+1,0,Object.assign({},s,{id:uid()}));renderScenes();save();toast('Scene '+(i+1)+' duplicated')}
  else if(a==='media'){repIdx=i;$('#fRep').value='';$('#fRep').click()}
  else if(a==='del'){dlg('Delete scene '+(i+1)+'?',(s.text?'“'+s.text.slice(0,80)+(s.text.length>80?'…':'')+'” and its '+(s.blob?'media':'settings')+' will be removed. ':'')+'This can’t be undone.',[{t:'Keep it'},{t:'Delete scene',p:1,fn:()=>{if(playing)pause();drop(s.id);P.scenes.splice(i,1);renderScenes();save();toast('Scene deleted')}}])}});
 
-async function lastFrame(s,i){const el=mediaFor(s).el,d=el.duration;if(!d||!el.videoWidth)return toast('Clip is still loading');if(playing)pause();
- await new Promise(r=>{const on=()=>{el.removeEventListener('seeked',on);r()};el.addEventListener('seeked',on);el.currentTime=Math.max(0,d-.05)});
- const c=document.createElement('canvas');c.width=el.videoWidth;c.height=el.videoHeight;c.getContext('2d').drawImage(el,0,0);dirty=true;
- c.toBlob(b=>{if(!b)return toast('Couldn’t grab the frame');const name='scene-'+(i+1)+'-last-frame.jpg';dlg('Last frame of scene '+(i+1),'For clips that flow as one shot, give this picture to your AI video tool as the first frame (image to video) of the next clip. The next clip then starts exactly where this one ends, and a short Smooth blend (0.5 s) joins them invisibly.',[{t:'Close'},{t:'Save picture',p:1,fn:async()=>{await saveFile(b,name);return false}}])},'image/jpeg',.95)}
-async function sceneFromFile(f){const type=f.type.startsWith('video')?'video':'image';const s={id:uid(),type,blob:f,name:f.name,dur:5,fx:type==='image'?'zin':'none',tr:'fade',trd:1,sound:false,text:''};
+async function sceneFromFile(f){const type=f.type.startsWith('video')?'video':'image';const s={id:uid(),type,blob:f,name:f.name,dur:5,fx:type==='image'?'zin':'none',tr:'fade',sound:false,text:''};
  if(type==='video'){const m=mediaFor(s);s.dur=Math.round(Math.min(120,await metaDur(m.el))*10)/10||5}return s}
 $('#addm').onclick=()=>{$('#fAdd').value='';$('#fAdd').click()};
 $('#fAdd').onchange=async e=>{const fs=[...e.target.files].filter(f=>/^(image|video)\//.test(f.type));if(!fs.length){if(e.target.files.length)dlg('Those files can’t be used','Pick photos (JPG, PNG, WEBP) or video clips (MP4, WEBM, MOV).');return}
@@ -310,30 +316,71 @@ $('#fRep').onchange=async e=>{const f=e.target.files[0],s=P.scenes[repIdx];if(!f
 /* paste script */
 $('#paste').onclick=()=>{const w=document.createElement('div');w.innerHTML='<p>One line becomes one scene. Lines fill scenes that have no text yet, in order. Extra lines make new text-only scenes you can add media to.</p><textarea id="pt" rows="8" style="min-height:180px" placeholder="అర్ధరాత్రి 12 గంటలు అయింది.&#10;ఊరంతా నిశ్శబ్దంగా ఉంది.&#10;అప్పుడే తలుపు దగ్గర శబ్దం వినిపించింది."></textarea><p id="pe" style="color:light-dark(#b3261e,#ff8a80);margin:6px 0 0;display:none">Paste or type at least one line first.</p>';
  dlg('Paste your script',w,[{t:'Cancel'},{t:'Make scenes',p:1,fn:()=>{const lines=$('#pt').value.split(/\n+|(?<=[.!?।])\s+/).map(x=>x.trim()).filter(Boolean);if(!lines.length){$('#pe').style.display='block';return true}
-  const free=P.scenes.filter(s=>!(s.text||'').trim());let made=0;lines.forEach(l=>{const est=Math.round(Math.max(2.5,l.length/11)*2)/2;const s=free.shift();if(s){s.text=l;if(s.type!=='video')s.dur=est}else{P.scenes.push({id:uid(),type:'blank',blob:null,name:'',dur:est,fx:'zin',tr:'fade',trd:1,sound:false,text:l});made++}});
+  const free=P.scenes.filter(s=>!(s.text||'').trim());let made=0;const B=Date.now();lines.forEach(l=>{const est=Math.round(Math.max(2.5,l.length/11)*2)/2;const s=free.shift();if(s){s.text=l;s.batch=B;if(s.type!=='video')s.dur=est}else{P.scenes.push({id:uid(),type:'blank',blob:null,name:'',dur:est,fx:'zin',tr:'fade',sound:false,text:l,batch:B});made++}});
   renderScenes();save();toast(lines.length+' lines placed'+(made?', '+made+' new scenes':''))}}]);setTimeout(()=>$('#pt')&&$('#pt').focus(),50)};
 
 /* tracks */
-function trackHTML(kind){const o=P[kind],m=kind==='voice'?VM:BM,label=kind==='voice'?'Voice':'Background music';const d=m&&m.el.duration?fmt(m.el.duration):'';
- if(!o)return '<div class="top"><b>'+label+'</b><small>'+(kind==='voice'?'Your narration recording (MP3, M4A, WAV).':'From RM BGM Studio or the YouTube audio library. Loops to the end and fades out.')+'</small><button class="btn sm" data-k="'+kind+'" data-a="add">Add</button></div>';
- return '<div class="top"><b>'+label+'</b><small>'+esc(o.name)+(d?' · '+d:'')+'</small><button class="btn sm" data-k="'+kind+'" data-a="add">Replace</button><button class="ib" data-k="'+kind+'" data-a="rm" aria-label="Remove '+label+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
- +'<label class="vol">Volume <input type="range" min="0" max="100" step="1" value="'+Math.round(o.vol*100)+'" data-k="'+kind+'" data-a="vol"><span>'+Math.round(o.vol*100)+'%</span></label>'
- +(kind==='voice'?'<div><button class="btn sm" data-a="fit">Fit scenes to voice</button></div>':'')}
-function renderTracks(){$('#vtrk').innerHTML=trackHTML('voice');$('#btrk').innerHTML=trackHTML('bgm')}
-['#vtrk','#btrk'].forEach(sel=>{const el=$(sel);
- el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const k=b.dataset.k,a=b.dataset.a;
-  if(a==='add'){const f=k==='voice'?$('#fVoice'):$('#fBgm');f.value='';f.click()}
-  else if(a==='rm'){dlg('Remove '+(k==='voice'?'voice':'music')+'?','“'+P[k].name+'” will be taken out of this project.',[{t:'Keep it'},{t:'Remove',p:1,fn:()=>{if(k==='voice'){dropAudio(VM);VM=null}else{dropAudio(BM);BM=null}P[k]=null;renderTracks();save()}}])}
-  else if(a==='fit')fit()});
- el.addEventListener('input',e=>{if(e.target.dataset.a!=='vol')return;const k=e.target.dataset.k;P[k].vol=e.target.value/100;e.target.nextElementSibling.textContent=e.target.value+'%';if(k==='voice'){if(VM&&VM.gain)VM.gain.gain.value=P.voice.vol;else if(VM)VM.el.volume=P.voice.vol}else if(BM&&!BM.gain)BM.el.volume=P.bgm.vol;save()})});
-function setTrack(k,f){if(!f)return;if(!f.type.startsWith('audio')){dlg('That file can’t be used','“'+f.name+'” isn’t an audio file. Use MP3, M4A, WAV or OGG.');return}
- if(k==='voice'){dropAudio(VM);P.voice={blob:f,name:f.name,vol:P.voice?P.voice.vol:1};VM=audioFor(P.voice)}else{dropAudio(BM);P.bgm={blob:f,name:f.name,vol:P.bgm?P.bgm.vol:.25};BM=audioFor(P.bgm)}gains();renderTracks();save()}
-$('#fVoice').onchange=e=>setTrack('voice',e.target.files[0]);
-$('#fBgm').onchange=e=>setTrack('bgm',e.target.files[0]);
-function fit(){const d=VM&&VM.el.duration;if(!P.scenes.length){dlg('No scenes yet','Add your photos and clips first, then fit them to the voice.');return}if(!d||!isFinite(d)){dlg('Voice is still loading','Wait a second for the recording to load, then try again.');return}
- const w=P.scenes.map(s=>Math.max(8,(s.text||'').trim().length||40)),sum=w.reduce((a,b)=>a+b,0);
- P.scenes.forEach((s,i)=>s.dur=Math.max(1,Math.round(d*w[i]/sum*10)/10));const diff=Math.round((d+.8-total())*10)/10;P.scenes[P.scenes.length-1].dur=Math.max(1,Math.round((P.scenes[P.scenes.length-1].dur+diff)*10)/10);
- renderScenes();save();toast('Scenes now run '+fmt(total())+', timed to your script')}
+const XI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const isAudio=f=>f.type.startsWith('audio')||/\.(mp3|m4a|wav|ogg|aac|opus|amr|3gp)$/i.test(f.name);
+const sIdx=p=>P.scenes.findIndex(s=>s.id===p.sceneId);
+function partStart(p){const i=sIdx(p);return startOf(i<0?0:i)+(+p.offset||0)}
+const sortedParts=()=>P.voices.slice().sort((a,b)=>partStart(a)-partStart(b));
+function partDur(p){const r=PB.get(p.id);return r&&r.buf?r.buf.duration:0}
+function mkBuf(arr,sr){const b=new AudioBuffer({length:Math.max(1,arr.length),numberOfChannels:1,sampleRate:sr});b.copyToChannel(arr,0);return b}
+function toMono(b){if(b.numberOfChannels===1)return b;const n=b.length,m=new Float32Array(n),c=b.numberOfChannels;for(let k=0;k<c;k++){const d=b.getChannelData(k);for(let i=0;i<n;i++)m[i]+=d[i]/c}return mkBuf(m,b.sampleRate)}
+const getDec=()=>decCtx||(decCtx=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100));
+async function decodePart(p){const r={buf:null,src:null,played:false,err:null};PB.set(p.id,r);try{r.buf=toMono(await getDec().decodeAudioData(await p.blob.arrayBuffer()))}catch(e){r.err=(e&&e.message)||'unknown format'}renderTracks();updateMeta()}
+function wavMono(d,sr){const n=d.length,ab=new ArrayBuffer(44+n*2),v=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0,o=44;i<n;i++,o+=2){const s=Math.max(-1,Math.min(1,d[i]));v.setInt16(o,s<0?s*32768:s*32767,true)}return new Blob([ab],{type:'audio/wav'})}
+function partRange(p){const i0=Math.max(0,sIdx(p)),nx=P.voices.filter(q=>q!==p).map(sIdx).filter(i=>i>i0);return[i0,nx.length?Math.min(...nx):P.scenes.length]}
+function defaultScene(){if(!P.scenes.length)return null;const used=new Set(P.voices.map(p=>p.sceneId));
+ const starts=P.scenes.filter((s,i)=>s.batch&&(i===0||P.scenes[i-1].batch!==s.batch)).map(s=>s.id).filter(id=>!used.has(id));if(starts.length)return starts[0];
+ const last=Math.max(-1,...P.voices.map(sIdx));return P.scenes[Math.min(P.scenes.length-1,last+1)].id}
+function voiceHTML(){const ps=P.voices;ps.forEach(p=>{if(!p.sceneId&&P.scenes.length)p.sceneId=defaultScene()});
+ const opts=p=>P.scenes.map((s,i)=>'<option value="'+s.id+'"'+(s.id===p.sceneId?' selected':'')+'>Scene '+(i+1)+(s.text?' · '+esc(s.text.slice(0,22)):'')+'</option>').join('');
+ let h='<div class="top"><b>Voice parts</b><small>'+(ps.length?ps.length+' part'+(ps.length>1?'s':'')+' · '+fmt(ps.reduce((a,p)=>a+partDur(p),0))+' of voice':'Your own narration. Add one file per script part (MP3, M4A, WAV). You can pick several at once.')+'</small><button class="btn sm" data-a="addv">+ Add parts</button></div>';
+ if(ps.length)h+='<label class="vol">Volume <input type="range" min="0" max="150" step="1" value="'+Math.round(P.voiceVol*100)+'" data-a="vvol"><span>'+Math.round(P.voiceVol*100)+'%</span></label>';
+ const sp=sortedParts();
+ h+=ps.map((p,k)=>{const r=PB.get(p.id),d=partDur(p),st=partStart(p),en=st+d,[i0,i1]=partRange(p),nx=sp[sp.indexOf(p)+1],ov=nx&&d?en-partStart(nx):0,sceneEnd=startOf(i1);
+  let status=!r||(!r.buf&&!r.err)?'Loading…':r.err?'<span class="bad">Couldn’t read this file ('+esc(r.err)+'). Try saving it as MP3 or WAV.</span>':fmt(st)+' – '+fmt(en)+' · covers scenes '+(i0+1)+'–'+Math.max(i0+1,i1);
+  let warn='';if(r&&r.buf&&P.scenes.length){if(ov>.05)warn='<span class="bad">Runs '+ov.toFixed(1)+'s into Part '+(P.voices.indexOf(nx)+1)+'. Tap Fit scenes.</span>';else if(i1>i0&&Math.abs(sceneEnd-en)>1.5)warn='<span class="hint">Scenes '+(i0+1)+'–'+i1+' run '+fmt(sceneEnd-startOf(i0))+', this voice '+fmt(d)+'. '+(sceneEnd>en?'Tap Fit scenes to shorten the scenes, or Edit voice → Fill to scenes to add pauses.':'Tap Fit scenes to match.')+'</span>'}
+  if(p.sceneId&&sIdx(p)<0&&P.scenes.length)warn='<span class="bad">Its start scene was deleted. Pick a new one.</span>';
+  return '<div class="vp" data-id="'+p.id+'"><div class="vh"><b>Part '+(k+1)+'</b><small>'+esc(p.name)+(p.edited?' · edited':'')+'</small><button class="ib" data-a="rmv" aria-label="Remove part '+(k+1)+'">'+XI+'</button></div>'
+  +(P.scenes.length?'<div class="vrow"><label>Starts at <select data-a="scene">'+opts(p)+'</select></label><label>+ <input type="number" data-a="off" min="0" max="60" step="0.1" value="'+(+p.offset||0)+'" aria-label="Seconds after the scene starts"> sec</label></div>':'')
+  +'<p class="vs">'+status+(warn?'<br>'+warn:'')+'</p>'
+  +'<div class="acts"><button class="btn sm" data-a="edit">Edit voice</button><button class="btn sm" data-a="fitp">Fit scenes</button><button class="btn sm" data-a="playp">Play from here</button></div></div>'}).join('');
+ if(ps.length>1)h+='<button class="btn sm" data-a="fitall">Fit scenes to all parts</button>';
+ return h}
+function bgmHTML(){const o=P.bgm,d=BM&&BM.el.duration?fmt(BM.el.duration):'';
+ if(!o)return '<div class="top"><b>Background music</b><small>From RM BGM Studio or the YouTube audio library. Loops to the end and fades out.</small><button class="btn sm" data-a="add">Add</button></div>';
+ return '<div class="top"><b>Background music</b><small>'+esc(o.name)+(d?' · '+d:'')+'</small><button class="btn sm" data-a="add">Replace</button><button class="ib" data-a="rm" aria-label="Remove music">'+XI+'</button></div><label class="vol">Volume <input type="range" min="0" max="100" step="1" value="'+Math.round(o.vol*100)+'" data-a="vol"><span>'+Math.round(o.vol*100)+'%</span></label>'}
+function renderTracks(){$('#vtrk').innerHTML=voiceHTML();$('#btrk').innerHTML=bgmHTML()}
+let rtT=0;function refreshTracks(){clearTimeout(rtT);rtT=setTimeout(()=>{if(!$('#vtrk').contains(document.activeElement))renderTracks()},300)}
+function fitPart(p,quiet){const r=PB.get(p.id),n=P.voices.indexOf(p)+1;if(!r||!r.buf){dlg('Part '+n+' is still loading','Wait a second for the recording to load, then try again.');return false}
+ if(!P.scenes.length){dlg('No scenes yet','Add your photos and clips first, then fit them to the voice.');return false}
+ const [i0,i1]=partRange(p),sc=P.scenes.slice(i0,Math.max(i0+1,i1)),target=(+p.offset||0)+r.buf.duration+.6,w=sc.map(s=>Math.max(8,(s.text||'').trim().length||40)),sum=w.reduce((a,b)=>a+b,0);
+ sc.forEach((s,i)=>s.dur=Math.max(1,Math.round(target*w[i]/sum*10)/10));const L=sc[sc.length-1];L.dur=Math.max(1,Math.round((L.dur+target-sc.reduce((a,s)=>a+s.dur,0))*10)/10);
+ if(!quiet){renderScenes();renderTracks();save();toast('Scenes '+(i0+1)+'–'+(i0+sc.length)+' now match Part '+n)}return true}
+const vt=$('#vtrk');
+vt.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,card=b.closest('.vp'),p=card&&P.voices.find(x=>x.id===card.dataset.id);
+ if(a==='addv'){$('#fVoice').value='';$('#fVoice').click()}
+ else if(a==='rmv')dlg('Remove Part '+(P.voices.indexOf(p)+1)+'?','“'+p.name+'”'+(p.edited?' and your edits to it':'')+' will be taken out of this project.',[{t:'Keep it'},{t:'Remove',p:1,fn:()=>{const r=PB.get(p.id);if(r&&r.src)try{r.src.stop()}catch(e){}PB.delete(p.id);P.voices=P.voices.filter(x=>x!==p);renderTracks();save()}}]);
+ else if(a==='edit')openEditor(p);
+ else if(a==='fitp')fitPart(p);
+ else if(a==='fitall'){let ok=true;sortedParts().forEach(q=>{if(ok)ok=fitPart(q,true)});if(ok){renderScenes();renderTracks();save();toast('All '+P.voices.length+' parts matched. Video runs '+fmt(total()))}}
+ else if(a==='playp'){seek(partStart(p));if(!playing)play()}});
+vt.addEventListener('change',e=>{const a=e.target.dataset.a,card=e.target.closest('.vp');if(!card)return;const p=P.voices.find(x=>x.id===card.dataset.id);
+ if(a==='scene'){p.sceneId=e.target.value;save();renderTracks()}else if(a==='off'){const v=parseFloat(e.target.value);p.offset=isFinite(v)?Math.max(0,Math.min(60,Math.round(v*10)/10)):0;save();renderTracks()}});
+vt.addEventListener('input',e=>{if(e.target.dataset.a!=='vvol')return;P.voiceVol=e.target.value/100;e.target.nextElementSibling.textContent=e.target.value+'%';gains();save()});
+$('#fVoice').onchange=e=>{const fs=[...e.target.files],bad=fs.filter(f=>!isAudio(f)),ok=fs.filter(isAudio).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+ ok.forEach(f=>{const p={id:uid(),blob:f,orig:f,name:f.name,sceneId:defaultScene(),offset:0};P.voices.push(p);decodePart(p)});renderTracks();save();
+ if(bad.length)dlg('Some files were skipped',bad.map(f=>'“'+f.name+'”').join(', ')+(bad.length>1?' aren’t':' isn’t')+' audio. Use MP3, M4A, WAV or OGG.');else if(ok.length)toast(ok.length+' voice part'+(ok.length>1?'s':'')+' added')};
+const bt=$('#btrk');
+bt.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='add'){$('#fBgm').value='';$('#fBgm').click()}
+ else if(b.dataset.a==='rm')dlg('Remove music?','“'+P.bgm.name+'” will be taken out of this project.',[{t:'Keep it'},{t:'Remove',p:1,fn:()=>{dropAudio(BM);BM=null;P.bgm=null;renderTracks();save()}}])});
+bt.addEventListener('input',e=>{if(e.target.dataset.a!=='vol')return;P.bgm.vol=e.target.value/100;e.target.nextElementSibling.textContent=e.target.value+'%';if(BM&&!BM.gain)BM.el.volume=P.bgm.vol;save()});
+$('#fBgm').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!isAudio(f)){dlg('That file can’t be used','“'+f.name+'” isn’t an audio file. Use MP3, M4A, WAV or OGG.');return}
+ dropAudio(BM);P.bgm={blob:f,name:f.name,vol:P.bgm?P.bgm.vol:.25};BM=audioFor(P.bgm);gains();renderTracks();save()};
 
 /* project settings */
 function canvasSize(){const q=+P.q,long=q===1080?1920:1280,short=q;if(P.aspect==='9:16'){cv.width=short;cv.height=long}else{cv.width=long;cv.height=short}dirty=true;drawThumbs()}
@@ -341,7 +388,7 @@ function syncSet(){$$('#asp button').forEach(b=>b.setAttribute('aria-pressed',b.
 $('#asp').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.aspect=b.dataset.v;canvasSize();syncSet();save()};
 $('#qual').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.q=+b.dataset.v;canvasSize();syncSet();save()};
 $('#subs').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.subs=b.dataset.v;dirty=true;syncSet();save()};
-$('#newp').onclick=()=>dlg('Start a new project?','All '+P.scenes.length+' scenes, the voice and the music in this project will be cleared from this phone. Export first if you need the video.',[{t:'Cancel'},{t:'Clear and start new',p:1,fn:()=>{if(playing)pause();for(const id of [...M.keys()])drop(id);dropAudio(VM);dropAudio(BM);VM=BM=null;P=blank();t=0;canvasSize();syncSet();renderScenes();renderTracks();save()}}]);
+$('#newp').onclick=()=>dlg('Start a new project?','All '+P.scenes.length+' scenes, '+P.voices.length+' voice parts and the music in this project will be cleared from this phone. Export first if you need the video.',[{t:'Cancel'},{t:'Clear and start new',p:1,fn:()=>{if(playing)pause();for(const id of [...M.keys()])drop(id);dropAudio(BM);BM=null;PB.clear();P=blank();t=0;canvasSize();syncSet();renderScenes();renderTracks();save()}}]);
 
 /* transport */
 $('#play').onclick=()=>{if(exporting)return;playing?pause():play()};
@@ -356,6 +403,7 @@ $('#exp').onclick=async()=>{if(exporting)return;
  if(!window.MediaRecorder||!cv.captureStream)return dlg('Export doesn’t work in this browser','This browser can’t record video. Open the editor in Chrome on Android, or Chrome or Edge on a computer.');
  const nr=P.scenes.map((s,i)=>s.blob&&!(mediaFor(s).el.videoWidth||mediaFor(s).el.naturalWidth)?i+1:0).filter(Boolean);
  if(nr.length)return dlg('Some media is still loading','Scene '+nr.join(', ')+' hasn’t finished loading. Wait a few seconds and try again.');
+ const vl=P.voices.filter(p=>{const r=PB.get(p.id);return !r||(!r.buf&&!r.err)});if(vl.length)return dlg('Voice is still loading','Voice part '+vl.map(p=>P.voices.indexOf(p)+1).join(', ')+' hasn’t finished loading. Wait a few seconds and try again.');
  const noMedia=P.scenes.map((s,i)=>!s.blob?i+1:0).filter(Boolean);
  const go=async()=>{ensureAudio();if(actx)try{await actx.resume()}catch(e){}
   const mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}})||'';
@@ -371,12 +419,77 @@ function finishExport(){setTimeout(()=>{if(rec&&rec.state!=='inactive')rec.stop(
 function showResult(blob,name){const u=URL.createObjectURL(blob);const w=document.createElement('div');w.innerHTML='<video controls playsinline src="'+u+'"></video><p>'+esc(name)+' · '+(blob.size/1048576).toFixed(1)+' MB. YouTube accepts both MP4 and WEBM.</p>';
  dlg('Your video is ready',w,[{t:'Close'},{t:'Save video',p:1,fn:async()=>{await saveFile(blob,name);return true}}])}
 
+/* voice editor */
+const ved=$('#ved'),wf=$('#wf'),wg=wf.getContext('2d');let E=null,pd=null;
+const vlen=()=>E.data.length,vl=()=>Math.max(E.sr*.2,vlen()/E.z);
+const xToS=x=>Math.max(0,Math.min(vlen(),Math.round(E.vs+x/wf.clientWidth*vl())));
+const sToX=sm=>(sm-E.vs)/vl()*wf.clientWidth;
+const tf=sm=>{const s=sm/E.sr;return Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')};
+const cat=(...a)=>{const o=new Float32Array(a.reduce((n,x)=>n+x.length,0));let k=0;for(const x of a){o.set(x,k);k+=x.length}return o};
+function smooth(d,pos){const n=Math.round(E.sr*.004);for(let i=1;i<=n;i++){const g=i/n;if(pos-i>=0&&pos-i<d.length)d[pos-i]*=g;if(pos+i-1>=0&&pos+i-1<d.length)d[pos+i-1]*=g}}
+function openEditor(p){const r=PB.get(p.id);if(!r||!r.buf){dlg('This part is still loading','Wait a second for the recording to load, then tap Edit voice again.');return}
+ if(playing)pause();E={p,data:r.buf.getChannelData(0).slice(),sr:r.buf.sampleRate,sel:null,cur:0,vs:0,z:1,undo:[],dirty:false,src:null};
+ $('#vt').textContent='Edit Part '+(P.voices.indexOf(p)+1);$('#vz').value=0;$('#vpan').value=0;ved.classList.add('on');edUI();requestAnimationFrame(edDraw)}
+function clampView(){E.vs=Math.max(0,Math.min(E.vs,Math.max(0,vlen()-vl())));const m=vlen()-vl();$('#vpan').value=m>0?Math.round(E.vs/m*1000):0}
+function edUI(){if(!E)return;$('#vinfo').textContent=tf(vlen())+(E.dirty?' · unsaved changes':'');$('#vcur').textContent='Cursor '+tf(E.cur);
+ if(E.sel){$('#va').value=(E.sel[0]/E.sr).toFixed(2);$('#vb').value=(E.sel[1]/E.sr).toFixed(2);$('#vlen').textContent=((E.sel[1]-E.sel[0])/E.sr).toFixed(2)+'s selected'}else{$('#va').value='';$('#vb').value='';$('#vlen').textContent='No selection'}
+ $('#vplay').textContent=E.src?'Stop':E.sel?'Play selection':'Play from cursor';
+ $('#vclip').textContent='Drag on the wave to select words. Tap to place the cursor. Zoom in for exact cuts. '+(CLIP?'Copied: '+(CLIP.length/44100).toFixed(2)+'s, ready to paste in any part.':'Nothing copied yet.')}
+function edDraw(){if(!E)return;const W=wf.clientWidth,H=wf.clientHeight,dpr=window.devicePixelRatio||1;if(!W)return;if(wf.width!==Math.round(W*dpr)||wf.height!==Math.round(H*dpr)){wf.width=Math.round(W*dpr);wf.height=Math.round(H*dpr)}
+ wg.setTransform(dpr,0,0,dpr,0,0);wg.fillStyle='#0c0910';wg.fillRect(0,0,W,H);
+ if(E.sel){const a=sToX(E.sel[0]),b=sToX(E.sel[1]);wg.fillStyle='rgba(255,106,77,.22)';wg.fillRect(a,0,b-a,H);wg.fillStyle='#ff6a4d';wg.fillRect(a-1,0,2,H);wg.fillRect(b-1,0,2,H)}
+ const d=E.data,per=vl()/W,step=Math.max(1,Math.floor(per/48)),mid=(H-14)/2;
+ for(let x=0;x<W;x++){const s0=Math.floor(E.vs+x*per),s1=Math.min(d.length,Math.floor(E.vs+(x+1)*per));if(s0>=d.length)break;let mn=0,mx=0;if(s1<=s0){mn=mx=d[s0]}else for(let i=s0;i<s1;i+=step){const v=d[i];if(v<mn)mn=v;if(v>mx)mx=v}
+  wg.fillStyle=E.sel&&s0>=E.sel[0]&&s0<E.sel[1]?'#ffb19f':'#bdb3c8';wg.fillRect(x,mid-mx*mid*.95,1,Math.max(1,(mx-mn)*mid*.95))}
+ const secs=vl()/E.sr,stp=[.05,.1,.25,.5,1,2,5,10,15,30,60].find(v=>secs/v<=7)||120;wg.fillStyle='#8d8496';wg.font='11px Manrope, sans-serif';
+ for(let s=Math.ceil(E.vs/E.sr/stp)*stp;s<(E.vs+vl())/E.sr;s+=stp){const x=sToX(s*E.sr);wg.fillRect(x,H-6,1,6);wg.fillText(s<60?s.toFixed(stp<.1?2:stp<1?1:0)+'s':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'),x+3,H-3)}
+ wg.fillStyle='#ffd60a';wg.fillRect(sToX(E.cur)-1,0,2,H-14);
+ if(E.src&&actx){wg.fillStyle='#fff';wg.fillRect(sToX(E.srcFrom+(actx.currentTime-E.srcT0)*E.sr)-1,0,2,H-14);requestAnimationFrame(edDraw)}}
+new ResizeObserver(()=>E&&edDraw()).observe(wf);
+function edStop(){if(E&&E.src){const s=E.src;E.src=null;try{s.stop()}catch(e){}edUI()}}
+const wx=e=>e.clientX-wf.getBoundingClientRect().left;
+wf.addEventListener('pointerdown',e=>{if(!E)return;wf.setPointerCapture(e.pointerId);const x=wx(e);let mode='new';if(E.sel){if(Math.abs(x-sToX(E.sel[0]))<16)mode='a';else if(Math.abs(x-sToX(E.sel[1]))<16)mode='b'}pd={x,mode,anchor:xToS(x)}});
+wf.addEventListener('pointermove',e=>{if(!pd||!E)return;const x=wx(e),s=xToS(x);if(pd.mode==='a')E.sel=[Math.min(s,E.sel[1]-1),E.sel[1]];else if(pd.mode==='b')E.sel=[E.sel[0],Math.max(s,E.sel[0]+1)];else if(Math.abs(x-pd.x)>6)E.sel=[Math.min(pd.anchor,s),Math.max(pd.anchor,s)];edUI();edDraw()});
+wf.addEventListener('pointerup',e=>{if(!pd||!E)return;const x=wx(e);if(pd.mode==='new'&&Math.abs(x-pd.x)<=6){E.cur=xToS(x);E.sel=null}pd=null;edStop();edUI();edDraw()});
+$('#vz').oninput=e=>{if(!E)return;const c=E.sel?(E.sel[0]+E.sel[1])/2:E.cur;E.z=2**(+e.target.value/100*9);E.vs=c-vl()/2;clampView();edDraw()};
+$('#vpan').oninput=e=>{if(!E)return;E.vs=Math.max(0,(vlen()-vl())*e.target.value/1000);edDraw()};
+['#va','#vb'].forEach(id=>$(id).addEventListener('change',()=>{if(!E)return;let a=parseFloat($('#va').value),b=parseFloat($('#vb').value);if(!isFinite(a)||!isFinite(b)){edUI();return}
+ a=Math.round(Math.max(0,a)*E.sr);b=Math.round(Math.min(vlen()/E.sr,b)*E.sr);if(b-a<E.sr*.02){dlg('“To” must be after “From”','The selection starts at '+(a/E.sr).toFixed(2)+'s and ends at '+(b/E.sr).toFixed(2)+'s. Set “To” later than “From”.');edUI();return}E.sel=[a,b];edUI();edDraw()}));
+function findGaps(d,sr){const win=Math.round(sr*.02),n=Math.floor(d.length/win),rms=new Float32Array(n);for(let k=0;k<n;k++){let q=0;for(let i=k*win;i<(k+1)*win;i+=2)q+=d[i]*d[i];rms[k]=Math.sqrt(q/(win/2))}
+ const so=Array.from(rms).sort((a,b)=>a-b),th=Math.max(.004,(so[Math.floor(n*.9)]||0)*.12),gaps=[];let st=-1;
+ for(let k=0;k<=n;k++){const quiet=k<n&&rms[k]<th;if(quiet&&st<0)st=k;if(!quiet&&st>=0){const len=(k-st)*win;if(len>=sr*.3&&st>0&&k<n)gaps.push({mid:Math.round((st+k)/2*win),len});st=-1}}return gaps}
+function push(){E.undo.push(E.data);if(E.undo.length>8)E.undo.shift();E.dirty=true}
+function needSel(w){if(!E.sel||E.sel[1]-E.sel[0]<E.sr*.02){dlg('Select part of the wave first','Drag across the wave over the words you want to '+w+'.');return false}return true}
+const noClip=()=>dlg('Nothing copied yet','Select the good words, tap Copy, then tap where they should go and use Paste at cursor (or select the bad words and use Replace selection).');
+$('.vtools').addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(!b||!E)return;edStop();const op=b.dataset.op,d=E.data;
+ if(op==='copy'){if(!needSel('copy'))return;CLIP=d.slice(E.sel[0],E.sel[1]);toast('Copied '+(CLIP.length/E.sr).toFixed(2)+'s')}
+ else if(op==='cut'||op==='del'){if(!needSel(op==='cut'?'cut':'delete'))return;if(E.sel[1]-E.sel[0]>=d.length-E.sr*.05){dlg('That’s the whole part','To remove all of it, tap Done and remove the part with ✕ instead.');return}
+  push();if(op==='cut')CLIP=d.slice(E.sel[0],E.sel[1]);const a=E.sel[0];E.data=cat(d.subarray(0,a),d.subarray(E.sel[1]));smooth(E.data,a);E.cur=a;E.sel=null;toast(op==='cut'?'Cut':'Deleted')}
+ else if(op==='paste'){if(!CLIP)return noClip();push();const c=E.cur;E.data=cat(d.subarray(0,c),CLIP,d.subarray(c));smooth(E.data,c);smooth(E.data,c+CLIP.length);E.sel=[c,c+CLIP.length];toast('Pasted '+(CLIP.length/E.sr).toFixed(2)+'s')}
+ else if(op==='replace'){if(!CLIP)return noClip();if(!needSel('replace'))return;push();const a=E.sel[0];E.data=cat(d.subarray(0,a),CLIP,d.subarray(E.sel[1]));smooth(E.data,a);smooth(E.data,a+CLIP.length);E.sel=[a,a+CLIP.length];toast('Replaced')}
+ else if(op==='silence'){if(!needSel('silence'))return;push();E.data=d.slice();E.data.fill(0,E.sel[0],E.sel[1]);toast('Silenced')}
+ else if(op==='pause'){const w=document.createElement('div');w.innerHTML='<div class="f"><label for="ps">Seconds of silence to add at the cursor ('+tf(E.cur)+')</label><input type="number" id="ps" min="0.1" max="20" step="0.1" value="1" inputmode="decimal"></div><p class="err" id="pse">Enter a number from 0.1 to 20.</p>';
+  dlg('Add a pause',w,[{t:'Cancel'},{t:'Add pause',p:1,fn:()=>{const v=parseFloat($('#ps').value);if(!(v>=.1&&v<=20)){$('#pse').style.display='block';return true}push();const c=E.cur,z=new Float32Array(Math.round(v*E.sr));E.data=cat(E.data.subarray(0,c),z,E.data.subarray(c));smooth(E.data,c);smooth(E.data,c+z.length);E.cur=c+z.length;E.sel=null;clampView();edUI();edDraw();toast('Added '+v+'s pause')}}]);return}
+ else if(op==='fill'){if(!P.scenes.length){dlg('No scenes yet','Add your scenes first. Fill to scenes stretches the voice to the length of the scenes this part covers.');return}
+  const p=E.p,[i0,i1]=partRange(p),span=startOf(i1)-partStart(p),extra=Math.round((span-.6)*E.sr)-vlen();
+  if(extra<E.sr*.3){dlg('The voice already fills these scenes','Scenes '+(i0+1)+'–'+Math.max(i0+1,i1)+' run '+fmt(span)+' and this voice runs '+fmt(vlen()/E.sr)+'. There’s no time left to fill. To shorten the scenes instead, tap Done, then Fit scenes on the part card.');return}
+  const gaps=findGaps(d,E.sr);if(!gaps.length){dlg('No pauses found','This recording has no clear gaps between sentences, so there’s no natural place to add time. Tap where you want a pause and use Add pause instead.');return}
+  const tw=gaps.reduce((a,g)=>a+g.len,0),bits=[];let last=0;push();gaps.forEach(g=>{bits.push(d.subarray(last,g.mid),new Float32Array(Math.round(extra*g.len/tw)));last=g.mid});bits.push(d.subarray(last));E.data=cat(...bits);E.sel=null;
+  toast('Added '+fmt(extra/E.sr)+' of pauses across '+gaps.length+' gaps. Now '+fmt(vlen()/E.sr))}
+ else if(op==='undo'){if(!E.undo.length){toast('Nothing to undo');return}E.data=E.undo.pop();E.dirty=true;E.sel=null;E.cur=Math.min(E.cur,E.data.length);toast('Undone')}
+ else if(op==='reset'){dlg('Go back to the original recording?','Every edit to this part will be replaced by the recording as you first added it. You can Undo this afterwards.',[{t:'Cancel'},{t:'Use original',p:1,fn:async()=>{try{const ob=toMono(await getDec().decodeAudioData(await E.p.orig.arrayBuffer()));push();E.data=ob.getChannelData(0).slice();E.sel=null;E.cur=0;clampView();edUI();edDraw();toast('Original restored')}catch(err){dlg('The original couldn’t be read','The first recording for this part is missing or damaged ('+((err&&err.message)||'unknown')+'). Your edited version is unchanged.')}}}]);return}
+ clampView();edUI();edDraw()});
+$('#vplay').onclick=()=>{if(!E)return;if(E.src){edStop();edDraw();return}ensureAudio();if(!actx)return;if(actx.state!=='running')actx.resume().catch(()=>{});
+ const from=E.sel?E.sel[0]:E.cur,to=E.sel?E.sel[1]:vlen();if(to-from<E.sr*.02){toast('Place the cursor earlier');return}
+ const src=actx.createBufferSource();src.buffer=mkBuf(E.data.subarray(from,to),E.sr);src.connect(actx.destination);src.start();E.src=src;E.srcFrom=from;E.srcT0=actx.currentTime;src.onended=()=>{if(E&&E.src===src){E.src=null;edUI();edDraw()}};edUI();requestAnimationFrame(edDraw)};
+$('#vclose').onclick=()=>{if(!E)return;edStop();if(E.dirty){const p=E.p,r=PB.get(p.id);if(r)r.buf=mkBuf(E.data,E.sr);p.blob=wavMono(E.data,E.sr);p.edited=true;save();toast('Part '+(P.voices.indexOf(p)+1)+' saved')}ved.classList.remove('on');E=null;renderTracks();updateMeta()};
+$('#vdisc').onclick=()=>{if(!E)return;edStop();if(!E.dirty){ved.classList.remove('on');E=null;return}dlg('Discard your changes?','The edits you made to this part since opening it will be lost.',[{t:'Keep editing'},{t:'Discard',p:1,fn:()=>{ved.classList.remove('on');E=null}}])};
+
 /* boot */
-(async()=>{const r=await restore();if(r&&Array.isArray(r.scenes)){P=Object.assign(blank(),r);if(P.voice)VM=audioFor(P.voice);if(P.bgm)BM=audioFor(P.bgm)}
+(async()=>{const r=await restore();if(r&&Array.isArray(r.scenes)){if(r.voice&&!r.voices){r.voices=[{id:uid(),blob:r.voice.blob,orig:r.voice.blob,name:r.voice.name,sceneId:r.scenes[0]&&r.scenes[0].id,offset:0}];r.voiceVol=r.voice.vol||1}delete r.voice;P=Object.assign(blank(),r);P.voices.forEach(decodePart);if(P.bgm)BM=audioFor(P.bgm)}
  canvasSize();syncSet();renderScenes();renderTracks();try{await document.fonts.load('600 40px "Noto Sans Telugu"','తెలుగు');dirty=true;drawThumbs()}catch(e){}})();
 requestAnimationFrame(frame);
 }
 </script>
-<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
 </body>
 </html>
