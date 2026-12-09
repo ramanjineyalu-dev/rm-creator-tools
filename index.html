@@ -1,7 +1,5 @@
 <!DOCTYPE html>
 <html lang="te"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RM Creator Tools</title>
-<meta name="theme-color" content="#130f17"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RM Tools">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#130f17);--ink:light-dark(#1a1220,#f2eee8);--mute:light-dark(#5f5765,#aaa2b0);--line:light-dark(#dcd5ca,#30283a);--panel:light-dark(#fffdf9,#1c1622);--acc:#ff6a4d}
@@ -12,25 +10,14 @@ h1{font:600 clamp(28px,6vw,44px)/1.05 Unbounded,sans-serif;margin:0 0 6px}p{colo
 a{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;min-height:96px}
 a:hover,a:focus-visible{border-color:var(--acc);outline:none}a b{font:500 17px/1.2 Unbounded,sans-serif;display:block;margin-bottom:4px}a span{color:var(--mute);font-size:14px}
 a i{display:inline-block;font-style:normal;font-weight:700;color:var(--acc);font-size:13px;margin-bottom:6px}
-.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-#inst{min-height:44px;padding:0 18px;border-radius:14px;border:0;background:var(--acc);color:#1a1220;font:700 15px Manrope,system-ui,sans-serif;cursor:pointer}
-.dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}.dlg[hidden]{display:none}
-.dlg div{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:20px;max-width:420px}.dlg h2{font:600 20px Unbounded,sans-serif;margin:0 0 10px}.dlg li{margin:4px 0}
-.dlg button{margin-top:12px;min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:inherit;font:600 15px Manrope,sans-serif;cursor:pointer}
 </style></head><body><main>
-<div class="top"><h1>RM Creator Tools</h1><button id="inst" hidden>Install app</button></div><p>Idea → script → voice → music → video → subtitles → thumbnail.</p>
+<h1>RM Creator Tools</h1><p>Idea → script → voice → music → video → subtitles → thumbnail.</p>
 <div class="g">
 <a href="content-planner/"><i>Step 1</i><b>Content Planner</b><span>Plan the week’s videos and Shorts</span></a>
 <a href="script-desk/"><i>Step 2</i><b>Script Desk</b><span>Write the script, run the upload checklist</span></a>
-<a href="voice-recorder/"><i>Step 3</i><b>Voice Takes</b><span>Record narration line by line, coach, feelings, two voices</span></a>
+<a href="voice-recorder/"><i>Step 3</i><b>Voice Recorder</b><span>Record your own narration</span></a>
 <a href="bgm-studio/"><i>Step 4</i><b>BGM Studio</b><span>Make your own background music</span></a>
 <a href="scene-editor/"><i>Step 5</i><b>Scene Editor</b><span>Put scenes, voice and music together</span></a>
 <a href="subtitle-maker/"><i>Step 6</i><b>Subtitle Maker</b><span>Telugu .srt subtitles with timing</span></a>
 <a href="thumbnail-maker/"><i>Step 7</i><b>Thumbnail Maker</b><span>1280×720 thumbnail with Telugu text</span></a>
-</div></main>
-<div class="dlg" id="ios" hidden role="dialog" aria-modal="true" aria-labelledby="iosT"><div><h2 id="iosT">Install on iPhone</h2><ol><li>Open this page in Safari.</li><li>Tap the Share button at the bottom.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><button id="iosOk">OK</button></div></div>
-<script>{let ev=null;const b=document.getElementById('inst'),d=document.getElementById('ios'),st=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});addEventListener('appinstalled',()=>{b.hidden=true});if(ios&&!st)b.hidden=false;
-b.onclick=async()=>{if(ev){ev.prompt();try{await ev.userChoice}catch(e){}ev=null;b.hidden=true}else d.hidden=false};document.getElementById('iosOk').onclick=()=>{d.hidden=true};
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
-</body></html>
+</div></main></body></html>
