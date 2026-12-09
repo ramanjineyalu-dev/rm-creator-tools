@@ -128,6 +128,7 @@ select{min-height:42px;font-size:16px;padding:0 10px;border-radius:99px;border:1
    <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="picon"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
    <span id="time">0:00 / 0:00</span>
    <input type="range" id="scrub" min="0" max="1" step="0.05" value="0" aria-label="Seek">
+   <button class="btn sm" id="split" title="Split the scene under the playhead">Split here</button>
   </div>
  </section>
 
@@ -253,8 +254,8 @@ function drawThumbs(){$$('canvas[data-th]').forEach(c=>{const s=P.scenes.find(x=
 function syncMedia(){const T=total(),c=P.scenes.length?sceneAt(t):null;
  if(c&&c.i!==curIdx){curIdx=c.i;markCard()}
  P.scenes.forEach((s,i)=>{if(s.type!=='video')return;const m=M.get(s.id);if(!m)return;const el=m.el,d=el.duration;
-  if(c&&i===c.i&&d){const want=Math.max(0,Math.min(c.local,d-.05));
-   if(playing){if(el.paused){if(c.local<d-.05){el.currentTime=want;el.play().catch(()=>{})}}else if(Math.abs(el.currentTime-want)>.35)el.currentTime=want}
+  if(c&&i===c.i&&d){const ip=+s.inp||0,want=Math.max(0,Math.min(c.local+ip,d-.05));
+   if(playing){if(el.paused){if(c.local+ip<d-.05){el.currentTime=want;el.play().catch(()=>{})}}else if(Math.abs(el.currentTime-want)>.35)el.currentTime=want}
    else{if(!el.paused)el.pause();if(!el.seeking&&Math.abs(el.currentTime-want)>.04)el.currentTime=want}}
   else if(!el.paused)el.pause()});
  P.voices.forEach(p=>{const r=PB.get(p.id);if(!r||!r.buf||!actx||!voiceG)return;const s0=partStart(p),d=r.buf.duration,inside=playing&&t>=s0&&t<s0+d;
@@ -278,11 +279,11 @@ function card(s,i,start){const fx=FX.map(([v,n])=>'<option value="'+v+'"'+(s.fx=
  return '<article class="sc" data-i="'+i+'"><div class="sh"><button class="th" data-act="seek" aria-label="Preview scene '+(i+1)+'"><canvas data-th="'+s.id+'"></canvas><span class="no">'+(i+1)+'</span></button><div class="sm"><b>Scene '+(i+1)+'</b><small data-meta>'+fmt(start)+' – '+fmt(start+s.dur)+(s.name?' · '+esc(s.name):'')+'</small></div><div class="mv"><button class="ib" data-act="up" aria-label="Move up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button><button class="ib" data-act="down" aria-label="Move down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button></div></div>'
  +'<textarea data-f="text" rows="2" placeholder="ఈ సీన్‌లో చెప్పే లైన్ (subtitle)">'+esc(s.text||'')+'</textarea>'
  +'<div class="opts"><span class="step"><button data-act="dec" aria-label="Shorter">−</button><input data-f="dur" type="number" inputmode="decimal" min="0.5" max="600" step="0.5" value="'+s.dur+'" aria-label="Scene length in seconds"><span>sec</span><button data-act="inc" aria-label="Longer">+</button></span><select data-f="fx" aria-label="Motion">'+fx+'</select><select data-f="tr" aria-label="Transition"><option value="cut"'+(s.tr==='cut'?' selected':'')+'>Cut</option><option value="fade"'+(s.tr==='fade'?' selected':'')+'>Fade in</option></select>'
- +(s.type==='video'?'<button class="btn sm tog" data-act="sound" aria-pressed="'+!!s.sound+'">Clip sound</button>':'')+'</div>'
+ +(s.type==='video'?'<span class="step"><span style="padding-left:12px">Clip start</span><button data-act="idec" aria-label="Start earlier in the clip">−</button><input data-f="inp" type="number" inputmode="decimal" min="0" step="0.5" value="'+(+s.inp||0)+'" aria-label="Clip start in seconds"><span>sec</span><button data-act="iinc" aria-label="Start later in the clip">+</button></span><button class="btn sm tog" data-act="sound" aria-pressed="'+!!s.sound+'">Clip sound</button>':'')+'</div>'
  +'<div class="acts"><button class="btn sm" data-act="media">'+(s.blob?'Replace media':'Add media')+'</button><button class="btn sm" data-act="dup">Duplicate</button><button class="btn sm del" data-act="del">Delete</button></div></article>'}
 function renderScenes(){const box=$('#scenes');if(!P.scenes.length){box.innerHTML='<div class="empty"><b>Start with your visuals</b><p>Add your photos and clips, one per scene. Then paste your script and add your voice.</p></div>';updateMeta();return}
  let a=0;box.innerHTML=P.scenes.map((s,i)=>{const h=card(s,i,a);a+=s.dur;return h}).join('');drawThumbs();updateMeta();curIdx=-1;syncMedia()}
-function updateMeta(){let a=0;const cards=$$('.sc');P.scenes.forEach((s,i)=>{const m=cards[i]&&cards[i].querySelector('[data-meta]');if(m)m.textContent=fmt(a)+' – '+fmt(a+s.dur)+(s.name?' · '+s.name:'');a+=s.dur});
+function updateMeta(){let a=0;const cards=$$('.sc');P.scenes.forEach((s,i)=>{const m=cards[i]&&cards[i].querySelector('[data-meta]');if(m)m.textContent=fmt(a)+' – '+fmt(a+s.dur)+(s.name?' · '+s.name:'')+(s.type==='video'&&+s.inp?' · from '+fmt(+s.inp)+' of clip':'');a+=s.dur});
  $('#tot').textContent=P.scenes.length+' scene'+(P.scenes.length===1?'':'s')+' · '+fmt(a);if(t>a)t=a;ui();dirty=true;refreshTracks()}
 function markCard(){$$('.sc').forEach((c,i)=>c.classList.toggle('on',i===curIdx))}
 function changed(){updateMeta();save()}
@@ -291,13 +292,15 @@ const box=$('#scenes');
 box.addEventListener('input',e=>{const f=e.target.dataset.f,c=e.target.closest('.sc');if(!f||!c)return;const s=P.scenes[+c.dataset.i];if(f==='text'){s.text=e.target.value;dirty=true;save()}});
 box.addEventListener('change',e=>{const f=e.target.dataset.f,c=e.target.closest('.sc');if(!f||!c)return;const s=P.scenes[+c.dataset.i];
  if(f==='dur'){let v=parseFloat(e.target.value);if(!isFinite(v))v=s.dur;v=Math.round(Math.max(.5,Math.min(600,v))*10)/10;s.dur=v;e.target.value=v;changed()}
- else if(f==='fx'||f==='tr'){s[f]=e.target.value;dirty=true;save()}});
+ else if(f==='fx'||f==='tr'){s[f]=e.target.value;dirty=true;save()}
+ else if(f==='inp'){let v=parseFloat(e.target.value);const md=(mediaFor(s)||{el:{}}).el.duration||600;if(!isFinite(v))v=+s.inp||0;v=Math.round(Math.max(0,Math.min(md-.5,v))*10)/10;s.inp=v;e.target.value=v;dirty=true;syncMedia();changed()}});
 let repIdx=-1;
 box.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=b.closest('.sc'),i=+c.dataset.i,s=P.scenes[i],a=b.dataset.act;
  if(a==='seek'){seek(startOf(i)+.01)}
  else if(a==='up'&&i>0){[P.scenes[i-1],P.scenes[i]]=[s,P.scenes[i-1]];renderScenes();save()}
  else if(a==='down'&&i<P.scenes.length-1){[P.scenes[i+1],P.scenes[i]]=[s,P.scenes[i+1]];renderScenes();save()}
  else if(a==='inc'||a==='dec'){s.dur=Math.round(Math.max(.5,Math.min(600,s.dur+(a==='inc'?.5:-.5)))*10)/10;c.querySelector('[data-f=dur]').value=s.dur;changed()}
+ else if(a==='iinc'||a==='idec'){const md=(mediaFor(s)||{el:{}}).el.duration||600;s.inp=Math.round(Math.max(0,Math.min(md-.5,(+s.inp||0)+(a==='iinc'?.5:-.5)))*10)/10;c.querySelector('[data-f=inp]').value=s.inp;dirty=true;syncMedia();changed()}
  else if(a==='sound'){s.sound=!s.sound;b.setAttribute('aria-pressed',s.sound);const m=M.get(s.id);if(m)m.el.muted=!s.sound;gains();save()}
  else if(a==='dup'){P.scenes.splice(i+1,0,Object.assign({},s,{id:uid()}));renderScenes();save();toast('Scene '+(i+1)+' duplicated')}
  else if(a==='media'){repIdx=i;$('#fRep').value='';$('#fRep').click()}
@@ -391,6 +394,10 @@ $('#subs').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.subs=b.
 $('#newp').onclick=()=>dlg('Start a new project?','All '+P.scenes.length+' scenes, '+P.voices.length+' voice parts and the music in this project will be cleared from this phone. Export first if you need the video.',[{t:'Cancel'},{t:'Clear and start new',p:1,fn:()=>{if(playing)pause();for(const id of [...M.keys()])drop(id);dropAudio(BM);BM=null;PB.clear();P=blank();t=0;canvasSize();syncSet();renderScenes();renderTracks();save()}}]);
 
 /* transport */
+$('#split').onclick=()=>{if(exporting)return;if(!P.scenes.length){dlg('Nothing to split','Add a photo or clip first.');return}if(playing)pause();
+ const c=sceneAt(t),s=c.s,n=c.i+1;if(c.local<.5||s.dur-c.local<.5){dlg('Move the playhead inside scene '+n,'Split cuts scene '+n+' where the playhead is. The playhead is at '+fmt(t)+', too close to the start or end of the scene ('+fmt(c.start)+' – '+fmt(c.start+s.dur)+'). Drag the slider to the moment you want the cut, then tap Split here.');return}
+ const cut=Math.round(c.local*10)/10,b=Object.assign({},s,{id:uid(),dur:Math.round((s.dur-cut)*10)/10,text:'',tr:'cut',inp:s.type==='video'?Math.round(((+s.inp||0)+cut)*10)/10:0});s.dur=cut;P.scenes.splice(c.i+1,0,b);
+ renderScenes();save();toast('Scene '+n+' split at '+fmt(t)+' into scenes '+n+' and '+(n+1))};
 $('#play').onclick=()=>{if(exporting)return;playing?pause():play()};
 const sc=$('#scrub');sc.addEventListener('input',()=>{scrubbing=true;seek(+sc.value)});sc.addEventListener('change',()=>{scrubbing=false;ui()});
 
