@@ -59,16 +59,8 @@ textarea{width:100%;resize:vertical;border-radius:12px;border:1.5px solid var(--
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:18px}}
 </style>
-<meta name="theme-color" content="#130f17">
-<link rel="manifest" href="../manifest.webmanifest">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="RM Tools">
 </head>
 <body>
-<nav class="rm-home" aria-label="RM Creator Tools"><a href="../">&larr; RM Creator Tools</a></nav>
-<style>.rm-home{font:600 13px/1 system-ui,sans-serif;padding:0 14px;height:34px;display:flex;align-items:center;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}.rm-home a{color:inherit;text-decoration:none;opacity:.85;padding:8px 0}.rm-home a:hover{opacity:1;text-decoration:underline}</style>
-
 <header class="bar">
  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="2" width="18" height="24" rx="3" fill="var(--ink)"/><rect x="9" y="8" width="10" height="2.5" rx="1" fill="var(--acc)"/><rect x="9" y="13" width="10" height="2.5" rx="1" fill="var(--bg)"/><rect x="9" y="18" width="6" height="2.5" rx="1" fill="var(--bg)"/></svg>RM Script Desk</div>
  <button class="pri" id="copyAll">Copy for Scene Editor</button>
@@ -166,6 +158,5 @@ $('#fR').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=J
 load();
 }
 </script>
-<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
 </body>
 </html>
