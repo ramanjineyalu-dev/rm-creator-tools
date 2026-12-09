@@ -66,16 +66,8 @@ h2{font:500 18px/1.2 Unbounded,sans-serif;margin:0 0 10px}
 @media(min-width:900px){.days{grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}.day{grid-template-columns:1fr;border-top:0;border:1.5px solid var(--line);border-radius:16px;padding:10px;background:color-mix(in srgb,var(--panel) 50%,transparent);min-height:180px;align-content:start}.it .top{flex-wrap:wrap}.nx{margin-left:0}}
 @media(max-width:480px){.goals{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.g{padding:10px}.g b{font-size:19px}}
 </style>
-<meta name="theme-color" content="#130f17">
-<link rel="manifest" href="../manifest.webmanifest">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="RM Tools">
 </head>
 <body>
-<nav class="rm-home" aria-label="RM Creator Tools"><a href="../">&larr; RM Creator Tools</a></nav>
-<style>.rm-home{font:600 13px/1 system-ui,sans-serif;padding:0 14px;height:34px;display:flex;align-items:center;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}.rm-home a{color:inherit;text-decoration:none;opacity:.85;padding:8px 0}.rm-home a:hover{opacity:1;text-decoration:underline}</style>
-
 <header class="bar">
  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="5" width="22" height="20" rx="4" fill="var(--ink)"/><rect x="3" y="5" width="22" height="6" rx="3" fill="var(--acc)"/><rect x="8" y="15" width="4" height="4" rx="1" fill="var(--bg)"/><rect x="16" y="15" width="4" height="4" rx="1" fill="var(--bg)"/></svg>RM Content Planner</div>
  <button class="pri" id="addTop">+ Add upload</button>
@@ -166,6 +158,5 @@ $('#fR').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=J
 render();
 }
 </script>
-<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
 </body>
 </html>
